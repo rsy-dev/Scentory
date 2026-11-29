@@ -1,3 +1,6 @@
+import 'package:drift/native.dart';
+import 'package:scentory/data/database.dart';
+
 import 'dart:io';
 
 import 'package:scentory/data/providers.dart';
@@ -12,6 +15,11 @@ Future<void> openLab(WidgetTester tester) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        databaseProvider.overrideWith((ref) {
+          final db = AppDatabase(NativeDatabase.memory());
+          ref.onDispose(db.close);
+          return db;
+        }),
         catalogProvider.overrideWith(
           (ref) => Catalog.parse(
             File('assets/data/catalog.json').readAsStringSync(),
@@ -43,6 +51,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          databaseProvider.overrideWith((ref) {
+            final db = AppDatabase(NativeDatabase.memory());
+            ref.onDispose(db.close);
+            return db;
+          }),
           catalogProvider.overrideWith(
             (ref) => Catalog.parse(
               File('assets/data/catalog.json').readAsStringSync(),
@@ -136,6 +149,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          databaseProvider.overrideWith((ref) {
+            final db = AppDatabase(NativeDatabase.memory());
+            ref.onDispose(db.close);
+            return db;
+          }),
           catalogProvider.overrideWith(
             (ref) => Catalog.parse(
               File('assets/data/catalog.json').readAsStringSync(),

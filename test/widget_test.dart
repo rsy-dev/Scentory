@@ -1,3 +1,5 @@
+import 'package:drift/native.dart';
+import 'package:scentory/data/database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +10,18 @@ void main() {
   testWidgets('home to catalog, search, detail provenance, and empty result', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: ScentoryApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWith((ref) {
+            final db = AppDatabase(NativeDatabase.memory());
+            ref.onDispose(db.close);
+            return db;
+          }),
+        ],
+        child: const ScentoryApp(),
+      ),
+    );
     expect(find.textContaining('안전성 예측'), findsOneWidget);
     await tester.tap(find.text('도감 둘러보기'));
     await tester.pumpAndSettle();
@@ -36,6 +49,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          databaseProvider.overrideWith((ref) {
+            final db = AppDatabase(NativeDatabase.memory());
+            ref.onDispose(db.close);
+            return db;
+          }),
           catalogProvider.overrideWith(
             (ref) => throw const FormatException('bad bundle'),
           ),
