@@ -2,13 +2,15 @@
 
 ## Scope
 
-Android/iOS Flutter app with Riverpod state and go_router navigation: home → searchable/filterable bundled catalog → detail/provenance. No network, account, AI, advertising or billing integration. Korean UI with English ingredient search; full localization remains D10–11. The scent engine remains D3–4, with no prediction implementation or safety limits.
+Android/iOS Flutter app with Riverpod state and go_router navigation: home → searchable/filterable bundled catalog → detail/provenance. No network, account, AI, advertising or billing integration. Korean UI with English ingredient search; full localization remains D10–11. D3–4 now adds a pure-Dart heuristic engine with explicit missing-data handling; see [engine contract](SCENT_ENGINE.md). No safety limits or validated predictions are supplied.
 
 The bundled three entries are explicitly fictional UI fixtures, not real ingredient evidence. Their rights status remains unverified because the repository has no selected license. Do not ship them as real ingredient content. An actual ingredient requires source verification and permitted reuse metadata; parser checks are a guard against accidental inclusion, not evidence that legal or scientific review occurred.
 
 Provenance records contain stable ID, title, locator, license statement, rights status, verification status, review date and notes. Each ingredient references records; the catalog has a data version. Add specific URLs/document versions, exact attribution/permission terms and review evidence before importing real data. Null CAS/intensity/volatility mean unknown. Family weights and notes in this bundle are fictional labels only.
 
 Drift schema v1 contains recipes and positive relative parts with cascading foreign keys. Recipes pin the catalog version. Bundled catalog data is immutable and is not duplicated into SQLite. CRUD UI and a catalog-version migration policy belong to D8–9; no user recipes are currently created. Drift output is regenerated rather than committed.
+
+D3–4 follow-up: [AdMob/local-recipe compatibility, placement and privacy gates, and Pro recommendation](MONETIZATION.md#d34-decision-recommendation-2026-11-29). No advertising or billing SDK has been added.
 
 ## Monetization fit (hypotheses, reviewed 2026-11-29)
 
