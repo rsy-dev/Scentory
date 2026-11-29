@@ -19,3 +19,16 @@ Ads add network, consent, privacy declarations and distraction to a small offlin
 Apple generally requires in-app purchase for digital feature unlocks; storefront-specific exceptions require separate review ([App Review Guidelines, 3.1.1](https://developer.apple.com/app-store/review/guidelines/)). Google Play likewise has billing requirements and exceptions for digital purchases ([Payments policy](https://support.google.com/googleplay/android-developer/answer/10281818?hl=en)). Ads remain part of the app's policy responsibility ([Google Ads policy](https://support.google.com/googleplay/android-developer/answer/9857753?hl=en)). This is a design assessment, not a completed store-policy/legal approval.
 
 Before release: verify developer accounts, app identity/trademark and signing IDs (currently com.example.scentory), repository and dataset licenses, attribution, store privacy/data-safety forms, age rating, billing contracts and regional rules. Validate on physical Android/iOS devices, including offline behavior and accessibility. Current fictional demo is an engineering milestone, not a store-ready product. Store submission and paid transactions are separate handoffs.
+
+## Validation and review
+
+- `dart run build_runner build`: schema generation passed; generated Dart excluded from Git.
+- `dart format --output=none --set-exit-if-changed lib test`: passed.
+- `flutter analyze`: no issues.
+- `flutter test`: 10 tests passed (catalog provenance/search/rejection, SQLite reopen/constraints/cascade, navigation/search/detail/empty/error UI).
+- `flutter build ios --simulator --debug --no-codesign`: passed with Xcode 27.2.
+- Android `assembleDebug`: passed with JDK 18 using `JAVA_HOME=/path/to/jdk ./gradlew assembleDebug` from the Android directory. The local Flutter auto-detected Java 11 and its direct APK command failed; CI explicitly installs JDK 17. Gradle/AGP template and transitive JNI deprecation warnings remain, with no build failure.
+
+Local macOS SDK execution initially stalled in dyld; an identical temporary copy of the signed Dart AOT runtime allowed validation, and the original SDK executable was restored afterward. This workaround is not part of the repository. No physical-device or store distribution validation was performed.
+
+Self-review checked scope, fixture labeling and source guards, local-only runtime, database constraints, error/empty UI, secret/signing information and generated-file exclusions. No independent reviewer approval is implied.
