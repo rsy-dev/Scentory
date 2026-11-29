@@ -1,4 +1,9 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
+
+import '../domain/catalog.dart';
+import '../domain/scent_engine.dart';
 
 part 'database.g.dart';
 
@@ -6,6 +11,12 @@ class Recipes extends Table {
   TextColumn get id => text()();
   TextColumn get name => text().withLength(min: 1, max: 120)();
   TextColumn get dataVersion => text()();
+  TextColumn get engineVersion => text().nullable()();
+  TextColumn get collectionId => text().nullable().references(
+    RecipeCollections,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   DateTimeColumn get updatedAt => dateTime()();
   @override
   Set<Column> get primaryKey => {id};
@@ -19,18 +30,143 @@ class RecipeParts extends Table {
   // Drift reads this expression while generating the SQL CHECK constraint.
   RealColumn get relativeParts =>
       // ignore: recursive_getters
-      real().check(relativeParts.isBiggerThanValue(0))();
+      real().check(relativeParts.isBiggerOrEqualValue(0))();
+  TextColumn get sourceRefs => text().withDefault(const Constant('[]'))();
   @override
   Set<Column> get primaryKey => {recipeId, ingredientId};
 }
 
-@DriftDatabase(tables: [Recipes, RecipeParts])
+class RecipeCollections extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withLength(min: 1, max: 120)();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class StoredRecipe {
+  const StoredRecipe(this.recipe, this.parts);
+  final Recipe recipe;
+  final List<RecipePart> parts;
+  Map<String, double> get ratios => {
+    for (final part in parts) part.ingredientId: part.relativeParts,
+  };
+  bool canEdit(Catalog catalog) =>
+      recipe.dataVersion == catalog.dataVersion &&
+      parts.every(
+        (part) => catalog.ingredients.any((i) => i.id == part.ingredientId),
+      ) &&
+      parts.every(
+        (part) =>
+            part.relativeParts.isFinite &&
+            part.relativeParts >= 0 &&
+            part.relativeParts <= 100,
+      );
+}
+
+@DriftDatabase(tables: [Recipes, RecipeParts, RecipeCollections])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(recipeCollections);
+        await m.addColumn(recipes, recipes.engineVersion);
+        await m.addColumn(recipes, recipes.collectionId);
+        await m.alterTable(
+          TableMigration(recipeParts, newColumns: [recipeParts.sourceRefs]),
+        );
+      }
+    },
     beforeOpen: (_) async => customStatement('PRAGMA foreign_keys = ON'),
   );
+
+  Stream<List<Recipe>> watchRecipes() => (select(
+    recipes,
+  )..orderBy([(r) => OrderingTerm.desc(r.updatedAt)])).watch();
+  Stream<List<RecipeCollection>> watchCollections() => (select(
+    recipeCollections,
+  )..orderBy([(c) => OrderingTerm.asc(c.name)])).watch();
+  Future<StoredRecipe> loadRecipe(String id) => transaction(() async {
+    final recipe = await (select(
+      recipes,
+    )..where((r) => r.id.equals(id))).getSingle();
+    final parts = await (select(
+      recipeParts,
+    )..where((p) => p.recipeId.equals(id))).get();
+    return StoredRecipe(recipe, parts);
+  });
+
+  /// Stores raw relative parts, never rounded percentages. Zero parts are kept.
+  Future<void> saveRecipe({
+    required String id,
+    required String name,
+    required Catalog catalog,
+    required Map<String, double> parts,
+    String? collectionId,
+    bool updating = false,
+  }) async {
+    final cleanName = name.trim();
+    if (cleanName.isEmpty ||
+        cleanName.length > 120 ||
+        parts.isEmpty ||
+        !parts.values.any((v) => v > 0) ||
+        parts.values.any((v) => !v.isFinite || v < 0 || v > 100) ||
+        parts.keys.any((id) => !catalog.ingredients.any((i) => i.id == id))) {
+      throw ArgumentError('Invalid recipe name or ratios');
+    }
+    await transaction(() async {
+      final row = RecipesCompanion.insert(
+        id: id,
+        name: cleanName,
+        dataVersion: catalog.dataVersion,
+        updatedAt: DateTime.now(),
+        engineVersion: Value(ScentProfile.engineVersion),
+        collectionId: Value(collectionId),
+      );
+      if (updating) {
+        final existing = await loadRecipe(id);
+        if (!existing.canEdit(catalog)) {
+          throw StateError('Catalog version mismatch');
+        }
+        await (update(recipes)..where((r) => r.id.equals(id))).write(row);
+        await (delete(recipeParts)..where((p) => p.recipeId.equals(id))).go();
+      } else {
+        await into(recipes).insert(row);
+      }
+      for (final entry in parts.entries) {
+        final ingredient = catalog.ingredients.singleWhere(
+          (i) => i.id == entry.key,
+        );
+        await into(recipeParts).insert(
+          RecipePartsCompanion.insert(
+            recipeId: id,
+            ingredientId: entry.key,
+            relativeParts: entry.value,
+            sourceRefs: Value(jsonEncode(ingredient.sourceRefs)),
+          ),
+        );
+      }
+    });
+  }
+
+  Future<void> deleteRecipe(String id) async {
+    await (delete(recipes)..where((r) => r.id.equals(id))).go();
+  }
+
+  Future<void> saveCollection(String id, String name) async {
+    final value = name.trim();
+    if (value.isEmpty || value.length > 120) {
+      throw ArgumentError('Invalid collection name');
+    }
+    await into(recipeCollections).insertOnConflictUpdate(
+      RecipeCollectionsCompanion.insert(id: id, name: value),
+    );
+  }
+
+  Future<void> deleteCollection(String id) async {
+    await (delete(recipeCollections)..where((c) => c.id.equals(id))).go();
+  }
 }

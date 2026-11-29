@@ -49,10 +49,14 @@ class HomeScreen extends StatelessWidget {
           onPressed: () => context.go('/blend'),
           child: Text(context.tr('조향 실험실', 'Blending lab')),
         ),
+        FilledButton.tonal(
+          onPressed: () => context.go('/recipes'),
+          child: Text(context.tr('내 레시피', 'My recipes')),
+        ),
         Text(
           context.tr(
-            '가상 샘플 3종. 배합은 이 세션에서만 유지되며 앱 종료 시 사라집니다. 저장 기능은 준비 중입니다.',
-            'Three fictional samples. Blends last only for this session and are lost when the app closes. Saving is not available yet.',
+            '가상 샘플 3종. 레시피와 컬렉션을 기기에 저장할 수 있습니다. 저장하지 않은 배합은 앱 종료 시 사라집니다.',
+            'Three fictional samples. Save recipes and collections on this device. Unsaved blends are lost when the app closes.',
           ),
         ),
       ],
