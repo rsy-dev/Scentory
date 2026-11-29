@@ -8,19 +8,31 @@ import 'presentation/blend_screen.dart';
 import 'presentation/language.dart';
 import 'presentation/recipes_screen.dart';
 import 'data/database.dart';
+import 'data/providers.dart';
+import 'presentation/settings_screen.dart';
 
 void main() => runApp(const ProviderScope(child: ScentoryApp()));
 
-class ScentoryApp extends StatefulWidget {
+class ScentoryApp extends ConsumerStatefulWidget {
   const ScentoryApp({super.key});
   @override
-  State<ScentoryApp> createState() => _ScentoryAppState();
+  ConsumerState<ScentoryApp> createState() => _ScentoryAppState();
 }
 
-class _ScentoryAppState extends State<ScentoryApp> {
-  bool english = false;
+class _ScentoryAppState extends ConsumerState<ScentoryApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) => setState(() {});
+
   late final router = GoRouter(
     routes: [
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(
         path: '/blend',
         builder: (_, state) =>
@@ -53,30 +65,42 @@ class _ScentoryAppState extends State<ScentoryApp> {
   );
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     router.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => Language(
-    english: english,
-    toggle: () => setState(() => english = !english),
-    child: MaterialApp.router(
-      title: 'Scentory',
-      locale: Locale(english ? 'en' : 'ko'),
-      supportedLocales: const [Locale('ko'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF835C2D)),
-        scaffoldBackgroundColor: const Color(0xFFFFF9EF),
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFCEAC7D),
-          brightness: Brightness.dark,
+  Widget build(BuildContext context) {
+    final preference = ref.watch(languagePreferenceProvider).value ?? 'ko';
+    final english =
+        preference == 'en' ||
+        (preference == 'system' &&
+            View.of(context).platformDispatcher.locale.languageCode == 'en');
+    return Language(
+      english: english,
+      toggle: () => ref
+          .read(languagePreferenceProvider.notifier)
+          .choose(english ? 'ko' : 'en'),
+      child: MaterialApp.router(
+        title: 'Scentory',
+        locale: preference == 'system' ? null : Locale(english ? 'en' : 'ko'),
+        localeResolutionCallback: (locale, supported) =>
+            Locale(locale?.languageCode == 'en' ? 'en' : 'ko'),
+        supportedLocales: const [Locale('ko'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF835C2D)),
+          scaffoldBackgroundColor: const Color(0xFFFFF9EF),
         ),
+        darkTheme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFFCEAC7D),
+            brightness: Brightness.dark,
+          ),
+        ),
+        routerConfig: router,
       ),
-      routerConfig: router,
-    ),
-  );
+    );
+  }
 }

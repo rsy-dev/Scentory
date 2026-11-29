@@ -43,6 +43,13 @@ class RecipeCollections extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+class AppPreferences extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
 class StoredRecipe {
   const StoredRecipe(this.recipe, this.parts);
   final Recipe recipe;
@@ -63,14 +70,17 @@ class StoredRecipe {
       );
 }
 
-@DriftDatabase(tables: [Recipes, RecipeParts, RecipeCollections])
+@DriftDatabase(
+  tables: [Recipes, RecipeParts, RecipeCollections, AppPreferences],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
+      if (from < 3) await m.createTable(appPreferences);
       if (from < 2) {
         await m.createTable(recipeCollections);
         await m.addColumn(recipes, recipes.engineVersion);
@@ -82,6 +92,24 @@ class AppDatabase extends _$AppDatabase {
     },
     beforeOpen: (_) async => customStatement('PRAGMA foreign_keys = ON'),
   );
+
+  Future<String> loadLanguage() async {
+    final row = await (select(
+      appPreferences,
+    )..where((p) => p.key.equals('language'))).getSingleOrNull();
+    return const {'ko', 'en', 'system'}.contains(row?.value)
+        ? row!.value
+        : 'ko';
+  }
+
+  Future<void> saveLanguage(String value) async {
+    if (!const {'ko', 'en', 'system'}.contains(value)) {
+      throw ArgumentError('Unsupported language');
+    }
+    await into(appPreferences).insertOnConflictUpdate(
+      AppPreferencesCompanion.insert(key: 'language', value: value),
+    );
+  }
 
   Stream<List<Recipe>> watchRecipes() => (select(
     recipes,

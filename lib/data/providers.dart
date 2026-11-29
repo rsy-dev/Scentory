@@ -22,3 +22,18 @@ final recipesProvider = StreamProvider<List<Recipe>>(
 final collectionsProvider = StreamProvider<List<RecipeCollection>>(
   (ref) => ref.watch(databaseProvider).watchCollections(),
 );
+
+// A language preference is neither advertising consent nor purchase evidence.
+final languagePreferenceProvider =
+    AsyncNotifierProvider<LanguagePreference, String>(LanguagePreference.new);
+
+class LanguagePreference extends AsyncNotifier<String> {
+  @override
+  Future<String> build() => ref.watch(databaseProvider).loadLanguage();
+
+  Future<void> choose(String language) async {
+    await future; // Do not let a delayed initial read overwrite a selection.
+    await ref.read(databaseProvider).saveLanguage(language);
+    state = AsyncData(language);
+  }
+}

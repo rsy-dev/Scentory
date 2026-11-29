@@ -41,6 +41,11 @@ class HomeScreen extends StatelessWidget {
           style: Theme.of(context).textTheme.headlineMedium,
         ),
         const Notice(),
+        TextButton.icon(
+          onPressed: () => context.go('/settings'),
+          icon: const Icon(Icons.settings),
+          label: Text(context.tr('설정 및 개인정보', 'Settings and privacy')),
+        ),
         FilledButton(
           onPressed: () => context.go('/catalog'),
           child: Text(context.tr('도감 둘러보기', 'Browse catalog')),
@@ -128,7 +133,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 Text(
                   context.tr(
                     '${results.length}개 항목',
-                    '${results.length} items',
+                    results.length == 1 ? '1 item' : '${results.length} items',
                   ),
                 ),
                 if (results.isEmpty)
@@ -196,13 +201,19 @@ class Provenance extends StatelessWidget {
           'Data version: ${catalog.dataVersion}',
         ),
       ),
+      Text(
+        context.tr(
+          '출처 원문은 번역하지 않습니다. 가상 데이터는 실제 향료나 안전성의 근거가 아니며 배포 사용권도 미확인입니다.',
+          'Source text is preserved in its original language. Fictional data is not ingredient or safety evidence; distribution rights remain unverified.',
+        ),
+      ),
       for (final source in catalog.sources.where(
         (s) => sourceRefs.contains(s.id),
       ))
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: SelectableText(
-            '${source.title}\n${source.locator}\n${context.tr('라이선스', 'License')}: ${source.license}\n${context.tr('검증 상태', 'Evidence status')}: ${source.verificationStatus}\n${context.tr('사용권', 'Rights')}: ${source.rightsStatus}\n${context.tr('검토일', 'Reviewed')}: ${source.reviewedAt ?? context.tr('미검토', 'Not reviewed')}\n${source.notes}',
+            '${source.title}\n${source.locator}\n${context.tr('라이선스', 'License')}: ${source.license}\n${context.tr('검증 상태', 'Evidence status')}: ${context.label(source.verificationStatus)}\n${context.tr('사용권', 'Rights')}: ${context.label(source.rightsStatus)}\n${context.tr('검토일', 'Reviewed')}: ${source.reviewedAt ?? context.tr('미검토', 'Not reviewed')}\n${source.notes}',
           ),
         ),
     ],

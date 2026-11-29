@@ -8,7 +8,7 @@ class Language extends InheritedWidget {
     super.key,
   });
   final bool english;
-  final VoidCallback toggle;
+  final Future<void> Function() toggle;
   static Language of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<Language>()!;
   @override
@@ -18,8 +18,17 @@ class Language extends InheritedWidget {
 extension Translations on BuildContext {
   String tr(String ko, String en) => Language.of(this).english ? en : ko;
   String label(String value) => tr(
-    const {'top': '탑', 'middle': '미들', 'base': '베이스'}[value] ?? value,
     const {
+          'top': '탑',
+          'middle': '미들',
+          'base': '베이스',
+          'fictional': '가상 데이터',
+          'unverified': '미확인',
+        }[value] ??
+        value,
+    const {
+          'fictional': 'Fictional',
+          'unverified': 'Unverified',
           '시트러스': 'Citrus',
           '플로럴': 'Floral',
           '우디': 'Woody',
@@ -35,7 +44,24 @@ class LanguageButton extends StatelessWidget {
   const LanguageButton({super.key});
   @override
   Widget build(BuildContext context) => TextButton(
-    onPressed: Language.of(context).toggle,
+    onPressed: () async {
+      try {
+        await Language.of(context).toggle();
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                context.tr(
+                  '언어 설정을 저장하지 못했습니다. 다시 시도해 주세요.',
+                  'Could not save language. Please try again.',
+                ),
+              ),
+            ),
+          );
+        }
+      }
+    },
     child: Text(context.tr('English', '한국어')),
   );
 }
