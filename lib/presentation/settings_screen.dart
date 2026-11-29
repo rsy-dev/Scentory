@@ -37,47 +37,50 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            data: (value) => DropdownButtonFormField<String>(
-              key: ValueKey(value),
-              initialValue: value,
-              isExpanded: true,
+            data: (value) => InputDecorator(
               decoration: InputDecoration(
                 labelText: context.tr('앱 언어', 'App language'),
               ),
-              items: [
-                DropdownMenuItem(value: 'ko', child: Text('한국어')),
-                DropdownMenuItem(value: 'en', child: Text('English')),
-                DropdownMenuItem(
-                  value: 'system',
-                  child: Text(
-                    context.tr(
-                      '기기 언어 (그 외: 한국어)',
-                      'Device language (other: Korean)',
-                    ),
-                  ),
-                ),
-              ],
-              onChanged: (value) async {
-                if (value == null) return;
-                try {
-                  await ref
-                      .read(languagePreferenceProvider.notifier)
-                      .choose(value);
-                } catch (_) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          context.tr(
-                            '언어 설정을 저장하지 못했습니다. 다시 시도해 주세요.',
-                            'Could not save language. Please try again.',
-                          ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: value,
+                  isExpanded: true,
+                  items: [
+                    DropdownMenuItem(value: 'ko', child: Text('한국어')),
+                    DropdownMenuItem(value: 'en', child: Text('English')),
+                    DropdownMenuItem(
+                      value: 'system',
+                      child: Text(
+                        context.tr(
+                          '기기 언어 (그 외: 한국어)',
+                          'Device language (other: Korean)',
                         ),
                       ),
-                    );
-                  }
-                }
-              },
+                    ),
+                  ],
+                  onChanged: (value) async {
+                    if (value == null) return;
+                    try {
+                      await ref
+                          .read(languagePreferenceProvider.notifier)
+                          .choose(value);
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              context.tr(
+                                '언어 설정을 저장하지 못했습니다. 다시 시도해 주세요.',
+                                'Could not save language. Please try again.',
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                    }
+                  },
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 24),

@@ -132,6 +132,16 @@ void main() {
     await tester.tap(find.text('설정을 불러오지 못했습니다. 다시 시도'));
     await tester.pumpAndSettle();
     db.failWrite = true;
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English').last);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<DropdownButton<String>>(find.byType(DropdownButton<String>))
+          .value,
+      'ko',
+    );
     await tester.tap(find.widgetWithText(TextButton, 'English'));
     await tester.pumpAndSettle();
     expect(find.text('언어 설정을 저장하지 못했습니다. 다시 시도해 주세요.'), findsOneWidget);
