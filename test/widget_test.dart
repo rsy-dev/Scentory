@@ -18,7 +18,7 @@ void main() {
     expect(find.text('가상 꽃잎 B'), findsNothing);
     await tester.tap(find.text('가상 햇살 A'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('fictional-demo-1'), findsOneWidget);
+    expect(find.textContaining('fictional-demo-2'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.textContaining('UNSPECIFIED'),
       150,

@@ -4,23 +4,19 @@ import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
 import '../domain/catalog.dart';
-
-const limitation = '향 프로필은 추정 탐색용입니다. 안전성 예측이나 실제 제조 처방이 아닙니다.';
-const demoNotice = '가상 테스트 데이터 · 실제 향료 아님';
+import 'language.dart';
 
 class Notice extends StatelessWidget {
   const Notice({super.key});
   @override
-  Widget build(BuildContext context) => const Card(
+  Widget build(BuildContext context) => Card(
     child: Padding(
-      padding: EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(demoNotice, style: TextStyle(fontWeight: FontWeight.bold)),
-          SizedBox(height: 8),
-          Text(limitation),
-        ],
+      padding: const EdgeInsets.all(16),
+      child: Text(
+        context.tr(
+          '가상 테스트 데이터 · 실제 향료 아님\n휴리스틱 탐색용이며 검증된 향 또는 안전성 예측이나 실제 제조 처방이 아닙니다. 농도, 용매, 피부, 개인차, 마스킹 및 상승효과를 반영하지 않습니다.',
+          'Fictional demo data · Not real ingredients\nHeuristic exploration only: not a validated scent or safety prediction, manufacturing formula or longevity estimate. Concentration, solvent, skin, personal perception, masking and synergy are not modeled.',
+        ),
       ),
     ),
   );
@@ -30,27 +26,34 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Scentory')),
+    appBar: AppBar(
+      title: const Text('Scentory'),
+      actions: const [LanguageButton()],
+    ),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
         Text(
-          '향을 탐색하는 작은 실험실',
+          context.tr(
+            '향을 탐색하는 작은 실험실',
+            'A little laboratory for scent exploration',
+          ),
           style: Theme.of(context).textTheme.headlineMedium,
         ),
-        const SizedBox(height: 16),
-        const Text('나만의 향을 상상해 보세요. 먼저 도감에서 향 계열과 기록의 출처를 살펴봅니다.'),
-        const SizedBox(height: 24),
         const Notice(),
-        const SizedBox(height: 24),
-        FilledButton.icon(
+        FilledButton(
           onPressed: () => context.go('/catalog'),
-          icon: const Icon(Icons.local_florist_outlined),
-          label: const Text('도감 둘러보기'),
+          child: Text(context.tr('도감 둘러보기', 'Browse catalog')),
         ),
-        const SizedBox(height: 16),
-        const Text(
-          '현재는 가상 샘플 3종만 제공합니다. 실제 향료는 출처와 사용권 검토 후 추가됩니다. 배합·저장 기능은 준비 중입니다.',
+        FilledButton.tonal(
+          onPressed: () => context.go('/blend'),
+          child: Text(context.tr('조향 실험실', 'Blending lab')),
+        ),
+        Text(
+          context.tr(
+            '가상 샘플 3종. 배합은 이 세션에서만 유지되며 앱 종료 시 사라집니다. 저장 기능은 준비 중입니다.',
+            'Three fictional samples. Blends last only for this session and are lost when the app closes. Saving is not available yet.',
+          ),
         ),
       ],
     ),
@@ -69,8 +72,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('향료 도감'),
+      title: Text(context.tr('향료 도감', 'Ingredient catalog')),
       leading: BackButton(onPressed: () => context.go('/')),
+      actions: const [LanguageButton()],
     ),
     body: ref
         .watch(catalogProvider)
@@ -90,50 +94,55 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 const Notice(),
-                const SizedBox(height: 16),
                 TextField(
-                  decoration: const InputDecoration(
-                    labelText: '이름 검색 (한국어 / English)',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.tr(
+                      '이름 검색 (한국어 / English)',
+                      'Search names (한국어 / English)',
+                    ),
+                    border: const OutlineInputBorder(),
                   ),
                   onChanged: (value) => setState(() => query = value),
                 ),
-                const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   children: [
                     ChoiceChip(
-                      label: const Text('전체'),
+                      label: Text(context.tr('전체', 'All')),
                       selected: family == null,
                       onSelected: (_) => setState(() => family = null),
                     ),
                     for (final name in families)
                       ChoiceChip(
-                        label: Text(name),
+                        label: Text(context.label(name)),
                         selected: family == name,
                         onSelected: (selected) =>
                             setState(() => family = selected ? name : null),
                       ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Text('${results.length}개 항목'),
-                if (results.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text('일치하는 항목이 없습니다. 검색어나 계열을 바꿔 보세요.'),
+                Text(
+                  context.tr(
+                    '${results.length}개 항목',
+                    '${results.length} items',
                   ),
-                for (final ingredient in results)
+                ),
+                if (results.isEmpty)
+                  Text(
+                    context.tr(
+                      '일치하는 항목이 없습니다. 검색어나 계열을 바꿔 보세요.',
+                      'No matches. Change the search or family filter.',
+                    ),
+                  ),
+                for (final i in results)
                   Card(
                     child: ListTile(
-                      title: Text(ingredient.nameKo),
+                      title: Text(context.tr(i.nameKo, i.nameEn)),
                       subtitle: Text(
-                        '${ingredient.nameEn}\n${ingredient.familyWeights.keys.join(' · ')} · ${ingredient.note} · 가상',
+                        '${context.tr(i.nameEn, i.nameKo)}\n${i.familyWeights.keys.map(context.label).join(' · ')} · ${context.label(i.note)}',
                       ),
-                      isThreeLine: true,
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.go('/catalog/${ingredient.id}'),
+                      onTap: () => context.go('/catalog/${i.id}'),
                     ),
                   ),
               ],
@@ -151,10 +160,48 @@ class CatalogError extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text('도감을 불러오지 못했습니다.'),
-        TextButton(onPressed: onRetry, child: const Text('다시 시도')),
+        Text(context.tr('도감을 불러오지 못했습니다.', 'Could not load the catalog.')),
+        TextButton(
+          onPressed: onRetry,
+          child: Text(context.tr('다시 시도', 'Retry')),
+        ),
       ],
     ),
+  );
+}
+
+class Provenance extends StatelessWidget {
+  const Provenance({
+    required this.catalog,
+    required this.sourceRefs,
+    super.key,
+  });
+  final Catalog catalog;
+  final List<String> sourceRefs;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        context.tr('출처와 사용권', 'Sources and reuse rights'),
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
+      Text(
+        context.tr(
+          '데이터 버전: ${catalog.dataVersion}',
+          'Data version: ${catalog.dataVersion}',
+        ),
+      ),
+      for (final source in catalog.sources.where(
+        (s) => sourceRefs.contains(s.id),
+      ))
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: SelectableText(
+            '${source.title}\n${source.locator}\n${context.tr('라이선스', 'License')}: ${source.license}\n${context.tr('검증 상태', 'Evidence status')}: ${source.verificationStatus}\n${context.tr('사용권', 'Rights')}: ${source.rightsStatus}\n${context.tr('검토일', 'Reviewed')}: ${source.reviewedAt ?? context.tr('미검토', 'Not reviewed')}\n${source.notes}',
+          ),
+        ),
+    ],
   );
 }
 
@@ -164,8 +211,17 @@ class IngredientScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     appBar: AppBar(
-      title: const Text('향료 기록'),
-      leading: BackButton(onPressed: () => context.go('/catalog')),
+      title: Text(context.tr('향료 기록', 'Ingredient record')),
+      leading: BackButton(
+        onPressed: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/catalog');
+          }
+        },
+      ),
+      actions: const [LanguageButton()],
     ),
     body: ref
         .watch(catalogProvider)
@@ -176,37 +232,33 @@ class IngredientScreen extends ConsumerWidget {
           data: (catalog) {
             final matches = catalog.ingredients.where((i) => i.id == id);
             if (matches.isEmpty) {
-              return const Center(child: Text('항목을 찾을 수 없습니다.'));
+              return Center(
+                child: Text(
+                  context.tr('항목을 찾을 수 없습니다.', 'Ingredient not found.'),
+                ),
+              );
             }
-            final Ingredient ingredient = matches.single;
+            final i = matches.single;
             return ListView(
               padding: const EdgeInsets.all(24),
               children: [
                 Text(
-                  ingredient.nameKo,
+                  context.tr(i.nameKo, i.nameEn),
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
-                Text(ingredient.nameEn),
-                const SizedBox(height: 16),
+                Text(context.tr(i.nameEn, i.nameKo)),
                 const Notice(),
-                const SizedBox(height: 16),
-                Text(ingredient.description),
-                const SizedBox(height: 16),
                 Text(
-                  '계열: ${ingredient.familyWeights.keys.join(', ')}\n노트: ${ingredient.note} (가상 분류)\nCAS: ${ingredient.cas ?? '미확인'}\n강도·휘발성: 미확인',
+                  context.tr(
+                    i.description,
+                    'A fictional UI fixture with arbitrary properties, unrelated to real materials.',
+                  ),
+                ),
+                Text(
+                  '${context.tr('계열', 'Families')}: ${i.familyWeights.keys.map(context.label).join(', ')}\n${context.tr('가상 노트', 'Fictional note')}: ${context.label(i.note)}\nCAS: ${i.cas ?? context.tr('미확인', 'Unknown')}\n${context.tr('가상 상대 강도', 'Synthetic relative intensity')}: ${i.relativeIntensity ?? context.tr('미확인', 'Unknown')}\n${context.tr('휘발성', 'Volatility')}: ${i.volatilityClass ?? context.tr('미확인', 'Unknown')}',
                 ),
                 const SizedBox(height: 24),
-                Text('출처와 사용권', style: Theme.of(context).textTheme.titleLarge),
-                Text('데이터 버전: ${catalog.dataVersion}'),
-                for (final source in catalog.sources.where(
-                  (s) => ingredient.sourceRefs.contains(s.id),
-                ))
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: SelectableText(
-                      '${source.title}\n위치: ${source.locator}\n라이선스: ${source.license}\n검증 상태: ${source.verificationStatus}\n사용권: ${source.rightsStatus}\n검토일: ${source.reviewedAt ?? '미검토'}\n${source.notes}',
-                    ),
-                  ),
+                Provenance(catalog: catalog, sourceRefs: i.sourceRefs),
               ],
             );
           },

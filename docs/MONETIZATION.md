@@ -19,3 +19,6 @@
 - Test offline, consent rejection/revocation, SDK errors, accessibility, accidental-tap separation and Pro restore/ad suppression on Android/iOS devices. Establish a deliberate rollout/disable mechanism before production ads.
 
 The existing ₩9,900–19,900 Pro range remains an unvalidated price experiment, not a revenue forecast. Implement store billing only with a useful paid feature, restore/refund/pending handling and a documented offline entitlement policy (see [D1–2 handoff](D1_D2_REPORT.md)). Decide whether to run ads using measured retention, available impressions, net revenue and consent/support costs; no audience or earnings assumption currently supports an ad launch. Actual ingredient rights, product privacy/legal review and store readiness remain open gates.
+
+## D5–7 implementation decision
+Keep the MVP ad-free, including its overview: no reserved ad slot is justified by audience evidence yet. No SDK, ad requests, consent implementation, tracking or billing is added. Audience/regions, preferences and revocation, consent flows, exact SDK inventory, Data safety/store privacy declarations and legal metadata remain unimplemented gates; implement and test them before any SDK integration.

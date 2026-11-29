@@ -10,3 +10,6 @@ Accord: id, nameKo, nameEn, componentIds, relativeParts, sourceRefs, license.
 
 ## D1–2 구현
 `assets/data/catalog.json`에 가상 테스트 3종만 포함. 실제 자료·안전 한계 없음. SourceRecord와 데이터 버전은 `lib/domain/catalog.dart`에서 검증하며 미검토 실제 항목은 거부. 라이선스 미선정 상태를 그대로 표시. [메타데이터 및 출시 조건](D1_D2_REPORT.md).
+
+## D5–7 fictional-demo-2
+Sun/Petal의 상대 강도 1/2는 UI를 위한 임의 가상 수치이며 실측값이 아닙니다. Wood는 미확인 상태를 유지합니다. 출처 기록에 이 변경을 명시하며 CAS·휘발성·안전 한계·실제 향료 자료를 추가하지 않습니다.

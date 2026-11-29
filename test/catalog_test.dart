@@ -7,16 +7,25 @@ import 'package:scentory/domain/catalog.dart';
 void main() {
   final fixture = File('assets/data/catalog.json').readAsStringSync();
   test(
-    'fictional bundle has explicit provenance and unknown physical values',
+    'fictional bundle retains provenance and marks synthetic intensities',
     () {
       final catalog = Catalog.parse(fixture);
       expect(catalog.ingredients, hasLength(3));
       for (final ingredient in catalog.ingredients) {
         expect(ingredient.isFictional, isTrue);
         expect(ingredient.cas, isNull);
-        expect(ingredient.relativeIntensity, isNull);
+
         expect(ingredient.volatilityClass, isNull);
       }
+      expect(catalog.ingredients.map((i) => i.relativeIntensity), [
+        1.0,
+        2.0,
+        null,
+      ]);
+      expect(
+        catalog.sources.single.notes,
+        contains('arbitrary UI test values'),
+      );
       expect(catalog.sources.single.rightsStatus, 'unverified');
     },
   );

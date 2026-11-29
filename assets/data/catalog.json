@@ -1,18 +1,71 @@
 {
-  "dataVersion": "fictional-demo-1",
-  "sources": [{
-    "id": "scentory-fixture",
-    "title": "Scentory UI 가상 테스트 데이터",
-    "locator": "assets/data/catalog.json",
-    "license": "UNSPECIFIED — repository license not selected",
-    "rightsStatus": "unverified",
-    "verificationStatus": "fictional",
-    "reviewedAt": null,
-    "notes": "이 구현을 위해 작성한 가상 fixture. 외부 향료 자료를 인용하지 않으며 실제 향료 또는 안전 근거가 아님. 배포 라이선스 결정 전 검토 필요."
-  }],
+  "dataVersion": "fictional-demo-2",
+  "sources": [
+    {
+      "id": "scentory-fixture",
+      "title": "Scentory UI fictional fixtures / 가상 테스트 데이터",
+      "locator": "assets/data/catalog.json",
+      "license": "UNSPECIFIED — repository license not selected",
+      "rightsStatus": "unverified",
+      "verificationStatus": "fictional",
+      "reviewedAt": null,
+      "notes": "이 구현을 위해 작성한 가상 fixture. 외부 향료 자료를 인용하지 않으며 실제 향료 또는 안전 근거가 아님. 배포 라이선스 결정 전 검토 필요. Synthetic demo v2: Sun intensity 1 and Petal intensity 2 are arbitrary UI test values, not measurements; Wood intensity stays unknown. No real ingredient, safety or longevity evidence. Distribution license remains unselected."
+    }
+  ],
   "ingredients": [
-    {"id":"demo-sun","nameKo":"가상 햇살 A","nameEn":"Fictional Sun A","type":"fictional","note":"top","description":"검색과 계열 탐색을 시험하는 가상 항목입니다. 실제 향 특성이 아닙니다.","isFictional":true,"familyWeights":{"시트러스":1.0},"cas":null,"relativeIntensity":null,"volatilityClass":null,"sourceRefs":["scentory-fixture"]},
-    {"id":"demo-petal","nameKo":"가상 꽃잎 B","nameEn":"Fictional Petal B","type":"fictional","note":"middle","description":"화면 테스트용 가상 꽃 계열입니다. 실제 원료에 대응하지 않습니다.","isFictional":true,"familyWeights":{"플로럴":1.0},"cas":null,"relativeIntensity":null,"volatilityClass":null,"sourceRefs":["scentory-fixture"]},
-    {"id":"demo-wood","nameKo":"가상 나무 C","nameEn":"Fictional Wood C","type":"fictional","note":"base","description":"화면 테스트용 가상 나무 계열입니다. 제조나 사용량 판단에 사용할 수 없습니다.","isFictional":true,"familyWeights":{"우디":1.0},"cas":null,"relativeIntensity":null,"volatilityClass":null,"sourceRefs":["scentory-fixture"]}
+    {
+      "id": "demo-sun",
+      "nameKo": "가상 햇살 A",
+      "nameEn": "Fictional Sun A",
+      "type": "fictional",
+      "note": "top",
+      "description": "검색과 계열 탐색을 시험하는 가상 항목입니다. 실제 향 특성이 아닙니다.",
+      "isFictional": true,
+      "familyWeights": {
+        "시트러스": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": 1.0,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "scentory-fixture"
+      ]
+    },
+    {
+      "id": "demo-petal",
+      "nameKo": "가상 꽃잎 B",
+      "nameEn": "Fictional Petal B",
+      "type": "fictional",
+      "note": "middle",
+      "description": "화면 테스트용 가상 꽃 계열입니다. 실제 원료에 대응하지 않습니다.",
+      "isFictional": true,
+      "familyWeights": {
+        "플로럴": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": 2.0,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "scentory-fixture"
+      ]
+    },
+    {
+      "id": "demo-wood",
+      "nameKo": "가상 나무 C",
+      "nameEn": "Fictional Wood C",
+      "type": "fictional",
+      "note": "base",
+      "description": "화면 테스트용 가상 나무 계열입니다. 제조나 사용량 판단에 사용할 수 없습니다.",
+      "isFictional": true,
+      "familyWeights": {
+        "우디": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "scentory-fixture"
+      ]
+    }
   ]
 }
