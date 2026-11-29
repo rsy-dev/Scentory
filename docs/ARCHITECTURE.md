@@ -8,3 +8,5 @@ Flutter + Dart, Drift/SQLite, Riverpod, go_router. WODLog와 기술 선택을 �
 테스트: 엔진 단위 테스트, 저장/복원, 주요 화면 위젯 테스트. D1–2 Android/iOS 프로젝트 구현. 도감은 버전 지정 번들 JSON, Drift v1은 레시피/구성 비율 골격. 상세 구현과 후속 경계: [D1–2 보고](D1_D2_REPORT.md).
 
 D5–7: `BlendDraft` Riverpod Notifier는 세션 내 상대 비율을 유지하며 순수 Dart `estimateProfile`을 호출합니다. SQLite 저장은 D8–9 범위로 남습니다. `Language` inherited state와 Flutter SDK localizations로 한국어/영어 화면 및 기본 컨트롤을 전환합니다. 언어 설정도 세션 전용입니다. 외부 네트워크 서비스나 계정·광고 SDK는 없습니다.
+
+D8–9: Drift v2는 레시피/정확한 상대 비율/향료별 출처 참조/카탈로그·엔진 버전과 컬렉션을 기기에 저장합니다. v1 레코드는 보존하고 미기록 메타데이터는 미확인으로 유지합니다. 저장·편집은 트랜잭션이며 컬렉션 삭제는 레시피를 미분류로 유지합니다. 현재 카탈로그와 호환되지 않는 레시피는 읽기 전용입니다. [저장 계약 및 검증](D8_D9_REPORT.md).

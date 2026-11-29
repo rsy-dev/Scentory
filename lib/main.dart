@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'presentation/catalog_screen.dart';
 import 'presentation/blend_screen.dart';
 import 'presentation/language.dart';
+import 'presentation/recipes_screen.dart';
+import 'data/database.dart';
 
 void main() => runApp(const ProviderScope(child: ScentoryApp()));
 
@@ -19,7 +21,22 @@ class _ScentoryAppState extends State<ScentoryApp> {
   bool english = false;
   late final router = GoRouter(
     routes: [
-      GoRoute(path: '/blend', builder: (_, _) => const BlendScreen()),
+      GoRoute(
+        path: '/blend',
+        builder: (_, state) =>
+            BlendScreen(stored: state.extra as StoredRecipe?),
+      ),
+      GoRoute(
+        path: '/recipes',
+        builder: (_, _) => const RecipesScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (_, state) =>
+                RecipeScreen(id: state.pathParameters['id']!),
+          ),
+        ],
+      ),
       GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
       GoRoute(
         path: '/catalog',

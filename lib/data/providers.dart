@@ -9,9 +9,16 @@ final catalogProvider = FutureProvider<Catalog>((ref) async {
   return Catalog.parse(await rootBundle.loadString('assets/data/catalog.json'));
 });
 
-// Lazy persistent connection; recipe editing follows in D8–9.
+// Lazy, device-local persistent connection.
 final databaseProvider = Provider<AppDatabase>((ref) {
   final database = AppDatabase(driftDatabase(name: 'scentory'));
   ref.onDispose(database.close);
   return database;
 });
+
+final recipesProvider = StreamProvider<List<Recipe>>(
+  (ref) => ref.watch(databaseProvider).watchRecipes(),
+);
+final collectionsProvider = StreamProvider<List<RecipeCollection>>(
+  (ref) => ref.watch(databaseProvider).watchCollections(),
+);

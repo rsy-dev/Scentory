@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
+import '../data/database.dart';
+import 'recipes_screen.dart';
 import '../domain/catalog.dart';
 import '../domain/scent_engine.dart';
 import 'catalog_screen.dart';
@@ -14,16 +16,58 @@ class BlendDraft extends Notifier<Map<String, double>> {
   void set(String id, double parts) => state = {...state, id: parts};
   void remove(String id) => state = {...state}..remove(id);
   void clear() => state = {};
+  void replace(Map<String, double> parts) => state = Map.of(parts);
 }
 
 final blendProvider = NotifierProvider<BlendDraft, Map<String, double>>(
   BlendDraft.new,
 );
 
-class BlendScreen extends ConsumerWidget {
-  const BlendScreen({super.key});
+class BlendScreen extends ConsumerStatefulWidget {
+  const BlendScreen({this.stored, super.key});
+  final StoredRecipe? stored;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+  ConsumerState<BlendScreen> createState() => _BlendScreenState();
+}
+
+class _BlendScreenState extends ConsumerState<BlendScreen> {
+  bool saving = false;
+  Future<void> save(Catalog catalog, Map<String, double> parts) async {
+    setState(() => saving = true);
+    try {
+      final db = ref.read(databaseProvider);
+      final collections = await db.select(db.recipeCollections).get();
+      if (!mounted) return;
+      final result = await showDialog<(String, String?)>(
+        context: context,
+        builder: (context) => RecipeMetadataDialog(
+          title: context.tr('레시피 저장', 'Save recipe'),
+          name: widget.stored?.recipe.name ?? '',
+          collectionId: widget.stored?.recipe.collectionId,
+          collections: collections,
+        ),
+      );
+      if (result == null || !mounted) return;
+      final id = widget.stored?.recipe.id ?? localId();
+      await db.saveRecipe(
+        id: id,
+        name: result.$1,
+        catalog: catalog,
+        parts: parts,
+        collectionId: result.$2,
+        updating: widget.stored != null,
+      );
+      ref.invalidate(storedRecipeProvider(id));
+      if (mounted) context.go('/recipes/$id');
+    } catch (_) {
+      if (mounted) storageError(context);
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(context.tr('조향 실험실', 'Blending lab')),
       leading: BackButton(onPressed: () => context.go('/')),
@@ -43,10 +87,18 @@ class BlendScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 const Notice(),
+                FilledButton.icon(
+                  onPressed:
+                      saving || parts.isEmpty || !parts.values.any((v) => v > 0)
+                      ? null
+                      : () => save(catalog, Map.of(parts)),
+                  icon: const Icon(Icons.save_outlined),
+                  label: Text(context.tr('레시피 저장', 'Save recipe')),
+                ),
                 Text(
                   context.tr(
-                    '세션 전용 · 저장되지 않음\n상대 비율 0–100; 농도나 제조량이 아닙니다. 합계는 자동으로 100%로 표시됩니다.',
-                    'Session only · Not saved\nRelative parts 0–100; not concentrations or manufacturing amounts. Shares are automatically normalized to 100%.',
+                    '저장 버튼으로 기기에 보관하세요. 마지막 유효 입력값을 저장합니다.\n상대 비율 0–100; 농도나 제조량이 아닙니다. 합계는 자동으로 100%로 표시됩니다.',
+                    'Use Save to keep this blend on your device. Saves the last valid input values.\nRelative parts 0–100; not concentrations or manufacturing amounts. Shares are automatically normalized to 100%.',
                   ),
                 ),
                 Wrap(

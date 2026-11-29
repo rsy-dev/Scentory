@@ -4,7 +4,7 @@ Virtual perfume blending and fragrance exploration for hobbyists.
 
 향료를 가상으로 배합하고 예상 향 프로필을 탐색하는 로컬 우선 모바일 앱.
 
-**Status:** D1–7 foundation, deterministic heuristic engine, bilingual catalog and session-only blending UI with fictional fixtures. Scentory is a working name.
+**Status:** D1–9 foundation, deterministic heuristic engine, bilingual catalog/blending UI and local recipe/collection persistence with fictional fixtures. Scentory is a working name.
 
 ## Documentation
 
