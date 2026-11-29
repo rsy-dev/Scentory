@@ -101,7 +101,7 @@ void main() {
       final bundled = Catalog.parse(
         File('assets/data/catalog.json').readAsStringSync(),
       );
-      expect(estimateProfile(bundled, {'demo-sun': 1}).families, isNull);
+      expect(estimateProfile(bundled, {'demo-wood': 1}).families, isNull);
     },
   );
   test(

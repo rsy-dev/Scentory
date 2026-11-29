@@ -1,0 +1,285 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../data/providers.dart';
+import '../domain/catalog.dart';
+import '../domain/scent_engine.dart';
+import 'catalog_screen.dart';
+import 'language.dart';
+
+class BlendDraft extends Notifier<Map<String, double>> {
+  @override
+  Map<String, double> build() => {};
+  void set(String id, double parts) => state = {...state, id: parts};
+  void remove(String id) => state = {...state}..remove(id);
+  void clear() => state = {};
+}
+
+final blendProvider = NotifierProvider<BlendDraft, Map<String, double>>(
+  BlendDraft.new,
+);
+
+class BlendScreen extends ConsumerWidget {
+  const BlendScreen({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    appBar: AppBar(
+      title: Text(context.tr('조향 실험실', 'Blending lab')),
+      leading: BackButton(onPressed: () => context.go('/')),
+      actions: const [LanguageButton()],
+    ),
+    body: ref
+        .watch(catalogProvider)
+        .when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) =>
+              CatalogError(onRetry: () => ref.invalidate(catalogProvider)),
+          data: (catalog) {
+            final parts = ref.watch(blendProvider);
+            final draft = ref.read(blendProvider.notifier);
+            final profile = estimateProfile(catalog, parts);
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                const Notice(),
+                Text(
+                  context.tr(
+                    '세션 전용 · 저장되지 않음\n상대 비율 0–100; 농도나 제조량이 아닙니다. 합계는 자동으로 100%로 표시됩니다.',
+                    'Session only · Not saved\nRelative parts 0–100; not concentrations or manufacturing amounts. Shares are automatically normalized to 100%.',
+                  ),
+                ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final i in catalog.ingredients.where(
+                      (i) => !parts.containsKey(i.id),
+                    ))
+                      OutlinedButton.icon(
+                        key: ValueKey('add-${i.id}'),
+                        onPressed: () => draft.set(i.id, 1),
+                        icon: const Icon(Icons.add),
+                        label: Text(context.tr(i.nameKo, i.nameEn)),
+                      ),
+                  ],
+                ),
+                for (final i in catalog.ingredients.where(
+                  (i) => parts.containsKey(i.id),
+                ))
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr(i.nameKo, i.nameEn),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          Text(
+                            context.tr(
+                              '정규화 비율: ${((profile.blend[i.id] ?? 0) * 100).toStringAsFixed(1)}%',
+                              'Normalized share: ${((profile.blend[i.id] ?? 0) * 100).toStringAsFixed(1)}%',
+                            ),
+                          ),
+                          PartsInput(
+                            key: ValueKey('parts-${i.id}'),
+                            value: parts[i.id]!,
+                            name: context.tr(i.nameKo, i.nameEn),
+                            onChanged: (v) => draft.set(i.id, v),
+                          ),
+                          Slider(
+                            value: parts[i.id]!,
+                            min: 0,
+                            max: 100,
+                            divisions: 100,
+                            label:
+                                '${context.tr(i.nameKo, i.nameEn)}: ${parts[i.id]}',
+                            semanticFormatterCallback: (v) =>
+                                '${context.tr(i.nameKo, i.nameEn)}: $v ${context.tr('상대 비율', 'parts')}',
+                            onChanged: (v) => draft.set(i.id, v),
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              TextButton(
+                                onPressed: () =>
+                                    context.push('/catalog/${i.id}'),
+                                child: Text(context.tr('출처 보기', 'View source')),
+                              ),
+                              TextButton(
+                                key: ValueKey('remove-${i.id}'),
+                                onPressed: () => draft.remove(i.id),
+                                child: Text(context.tr('삭제', 'Remove')),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (parts.isNotEmpty)
+                  TextButton(
+                    onPressed: draft.clear,
+                    child: Text(context.tr('배합 비우기', 'Clear blend')),
+                  ),
+                ProfileView(catalog: catalog, profile: profile),
+              ],
+            );
+          },
+        ),
+  );
+}
+
+class PartsInput extends StatefulWidget {
+  const PartsInput({
+    required this.value,
+    required this.name,
+    required this.onChanged,
+    super.key,
+  });
+  final double value;
+  final String name;
+  final ValueChanged<double> onChanged;
+  @override
+  State<PartsInput> createState() => _PartsInputState();
+}
+
+class _PartsInputState extends State<PartsInput> {
+  late final controller = TextEditingController(text: '${widget.value}');
+  bool invalid = false;
+  @override
+  void didUpdateWidget(PartsInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value &&
+        double.tryParse(controller.text) != widget.value) {
+      controller.text = '${widget.value}';
+      invalid = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    decoration: InputDecoration(
+      labelText: '${widget.name} · ${context.tr('상대 비율', 'Relative parts')}',
+      border: const OutlineInputBorder(),
+      errorText: invalid
+          ? context.tr(
+              '0–100의 유한한 숫자를 입력하세요. 마지막 유효 값으로 분석합니다.',
+              'Enter a finite number from 0–100. Analysis uses the last valid value.',
+            )
+          : null,
+    ),
+    onChanged: (text) {
+      final value = double.tryParse(text);
+      setState(
+        () => invalid =
+            value == null || !value.isFinite || value < 0 || value > 100,
+      );
+      if (!invalid) widget.onChanged(value!);
+    },
+  );
+}
+
+class ProfileView extends StatelessWidget {
+  const ProfileView({required this.catalog, required this.profile, super.key});
+  final Catalog catalog;
+  final ScentProfile profile;
+  @override
+  Widget build(BuildContext context) {
+    final notes = <String, double>{};
+    for (final entry in profile.blend.entries) {
+      final note = catalog.ingredients
+          .singleWhere((i) => i.id == entry.key)
+          .note;
+      notes.update(note, (v) => v + entry.value, ifAbsent: () => entry.value);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.tr('휴리스틱 프로필 · 가상 데이터', 'Heuristic profile · Fictional data'),
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        if (profile.blend.isEmpty)
+          Text(
+            context.tr(
+              '분석 불가: 향료를 추가하고 0보다 큰 비율을 입력하세요.',
+              'Unavailable: add an ingredient with positive parts.',
+            ),
+          )
+        else if (profile.families == null)
+          Text(
+            context.tr(
+              '분석 불가: 특성 누락 또는 모든 기여 강도가 0입니다.',
+              'Unavailable: missing properties or all contributing intensities are zero.',
+            ),
+          ),
+        for (final missing in profile.missingProperties.entries)
+          Text(
+            '${context.tr(catalog.ingredients.singleWhere((i) => i.id == missing.key).nameKo, catalog.ingredients.singleWhere((i) => i.id == missing.key).nameEn)}: ${missing.value.map((field) => field == 'relativeIntensity' ? context.tr('상대 강도 미확인', 'Unknown relative intensity') : context.tr('향 계열 미확인', 'Unknown family weights')).join(', ')}',
+          ),
+        if (profile.families != null) ...[
+          Text(
+            context.tr(
+              '향 계열의 상대 가중치 · 향 동일성 확률 아님',
+              'Relative family weights · Not scent-match probabilities',
+            ),
+          ),
+          for (final entry in profile.families!.entries)
+            ProfileBar(label: context.label(entry.key), value: entry.value),
+        ],
+        if (profile.blend.isNotEmpty) ...[
+          Text(
+            context.tr(
+              '가상 노트별 배합 비율 · 시간 변화 예측 아님',
+              'Blend shares by fictional note · Not a time prediction',
+            ),
+          ),
+          for (final entry in notes.entries)
+            ProfileBar(label: context.label(entry.key), value: entry.value),
+        ],
+        Text(
+          context.tr(
+            '어코드 유사도: 자료 없음\n시간 변화: 구현되지 않음',
+            'Accord similarity: no reference data\nTime evolution: not implemented',
+          ),
+        ),
+        Text('${ScentProfile.engineVersion} · ${profile.catalogVersion}'),
+        const SizedBox(height: 16),
+        Provenance(catalog: catalog, sourceRefs: profile.sourceRefs),
+      ],
+    );
+  }
+}
+
+class ProfileBar extends StatelessWidget {
+  const ProfileBar({required this.label, required this.value, super.key});
+  final String label;
+  final double value;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Semantics(
+      container: true,
+      label: '$label: ${(value * 100).toStringAsFixed(1)}%',
+      child: ExcludeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('$label: ${(value * 100).toStringAsFixed(1)}%'),
+            LinearProgressIndicator(value: value, minHeight: 8),
+          ],
+        ),
+      ),
+    ),
+  );
+}
