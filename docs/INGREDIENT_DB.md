@@ -7,3 +7,6 @@ Accord: id, nameKo, nameEn, componentIds, relativeParts, sourceRefs, license.
 ## 확보 계획
 공개적으로 재사용 가능한 자료, 자체 작성 설명, 공개 배합 공식의 이용 조건 확인. 무단 크롤링/복제 금지. IFRA 정보는 검증 전 수치 제공 금지.
 후보: 베르가못, 라벤더, 샌달우드 등. 앰버/로즈/우디/아쿠아틱/그린티/머스크 어코드. 실제 배합 데이터 미확보.
+
+## D1–2 구현
+`assets/data/catalog.json`에 가상 테스트 3종만 포함. 실제 자료·안전 한계 없음. SourceRecord와 데이터 버전은 `lib/domain/catalog.dart`에서 검증하며 미검토 실제 항목은 거부. 라이선스 미선정 상태를 그대로 표시. [메타데이터 및 출시 조건](D1_D2_REPORT.md).
