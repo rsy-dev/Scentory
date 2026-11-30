@@ -96,6 +96,7 @@ void main() {
     await tester.tap(find.text('한국어'));
     await tester.pumpAndSettle();
     expect(await db.loadLanguage(), 'ko');
+    await tester.scrollUntilVisible(find.text('Pro · 준비 중'), 200);
     expect(find.text('Pro · 준비 중'), findsOneWidget);
     final container = ProviderScope.containerOf(
       tester.element(find.byType(ScentoryApp)),
@@ -106,9 +107,11 @@ void main() {
       'GB',
     );
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Pro · Not available'), 200);
     expect(find.text('Pro · Not available'), findsOneWidget);
     tester.binding.platformDispatcher.localeTestValue = const Locale('fr');
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Pro · 준비 중'), 200);
     expect(find.text('Pro · 준비 중'), findsOneWidget);
     tester.binding.platformDispatcher.clearLocaleTestValue();
     await tester.pumpWidget(const SizedBox());

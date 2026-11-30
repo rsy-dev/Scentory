@@ -1,6 +1,6 @@
 # 개인정보 처리방침 / Privacy policy — pre-release draft
 
-Reviewed 2026-11-30 against this repository and locked dependencies. **Not a published policy or completed legal/store review.** Operator/legal entity, support/privacy contact, hosted public URL, effective date, audience and release regions remain to be supplied before distribution. No invented contact details or promises about future SDKs. The in-app Settings and privacy page provides this build's Korean/English summary offline.
+Reviewed 2026-11-30 against this repository and locked dependencies. **Not a published policy or completed legal/store review.** Operator/legal entity, support/privacy contact, hosted public URL, effective date and release regions remain to be supplied; the intended audience includes all ages and children, while specific store age bands/category declarations remain unapproved before distribution. No invented contact details or promises about future SDKs. The in-app Settings and privacy page provides this build's Korean/English summary offline.
 
 ## 한국어
 
@@ -24,4 +24,4 @@ This build collects no advertising/tracking consent. App use, language selection
 - `lib/data/providers.dart` opens `driftDatabase(name: 'scentory')`; `lib/data/database.dart` defines the data inventory. `assets/data/catalog.json` is bundled, not fetched. UI uses no network client. No additional encryption is configured even though a transitive package name mentions SQLCipher.
 - Android main manifest has no network/advertising-ID/billing permission. Debug/profile manifests request INTERNET for development tooling. Backup is not explicitly disabled; do not claim data can never leave the device through OS backup. iOS has no app tracking usage description or tracking prompt. Debug tooling and platform-managed diagnostics are outside the production app's own collection behavior.
 - Before publishing: inspect merged release manifests, iOS privacy manifests/required-reason APIs and final dependency versions; verify physical-device backup/deletion and offline flows. Complete Play Data safety and App Store privacy answers for the actual build, including any platform or third-party behavior that applies. Do not blindly copy “no data collected” into forms based only on local storage.
-- Publish final bilingual policy with operator/contact/effective date and accessible URL; validate audience/regions and retention obligations with the responsible owner. These unresolved items block store distribution, not local exploration.
+- Publish final bilingual policy with operator/contact/effective date and accessible URL; validate specific age bands/category and regions and retention obligations with the responsible owner. These unresolved items block store distribution, not local exploration.
