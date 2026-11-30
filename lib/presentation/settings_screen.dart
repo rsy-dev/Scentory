@@ -86,6 +86,17 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 24),
           const Notice(),
           Text(
+            context.tr('가상 탐색 안내', 'Virtual exploration guidance'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          Text(
+            context.tr(
+              '화면 속 가상 재료로만 탐색하세요. 표시된 비율은 실제 재료를 섞거나 피부에 바르는 방법이 아닙니다. 알레르기, 독성, 사용 한도 또는 효능을 판단할 수 없습니다. 어린이는 이해하기 어려운 안내를 보호자와 함께 읽어 주세요.',
+              'Explore with the virtual materials on screen. Displayed ratios are not instructions for mixing real materials or applying them to skin. This app cannot assess allergies, toxicity, usage limits or efficacy. Children can read unfamiliar guidance with a parent or guardian.',
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
             context.tr('개인정보 안내 · 초안', 'Privacy notice · Draft'),
             style: Theme.of(context).textTheme.titleLarge,
           ),

@@ -185,7 +185,12 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
               loading: () => const LinearProgressIndicator(),
               error: (_, _) => TextButton(
                 onPressed: () => ref.invalidate(collectionsProvider),
-                child: Text(context.tr('다시 시도', 'Retry')),
+                child: Text(
+                  context.tr(
+                    '컬렉션을 불러오지 못했습니다. 다시 시도',
+                    'Could not load collections. Retry',
+                  ),
+                ),
               ),
               data: (collections) => Column(
                 children: [
@@ -261,7 +266,12 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
               loading: () => const LinearProgressIndicator(),
               error: (_, _) => TextButton(
                 onPressed: () => ref.invalidate(recipesProvider),
-                child: Text(context.tr('다시 시도', 'Retry')),
+                child: Text(
+                  context.tr(
+                    '레시피를 불러오지 못했습니다. 다시 시도',
+                    'Could not load recipes. Retry',
+                  ),
+                ),
               ),
               data: (recipes) {
                 final visible = recipes
