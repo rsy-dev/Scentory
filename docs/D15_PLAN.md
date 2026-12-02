@@ -1,6 +1,6 @@
 # D15 — reproducible local release evidence
 
-Status: **planned; implementation not started**. This document plans one stage only. D15 completion will mean local engineering evidence is reproducible, not that distribution, monetization or legal compliance is approved. D12–14 remains open.
+Status: **local engineering evidence complete; see [D15_REPORT.md](D15_REPORT.md)**. This document plans one stage only. D15 completion will mean local engineering evidence is reproducible, not that distribution, monetization or legal compliance is approved. D12–14 remains open.
 
 ## Basis and scope
 
