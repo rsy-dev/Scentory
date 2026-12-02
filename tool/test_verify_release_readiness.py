@@ -10,7 +10,7 @@ RUNNER = Path(__file__).with_name('verify_release_readiness.sh').resolve()
 
 
 class RunnerFailures(unittest.TestCase):
-    def exercise(self, missing_flutter=False):
+    def exercise(self, missing_flutter=False, gradle_failure=False):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / 'tool').mkdir()
@@ -31,6 +31,13 @@ class RunnerFailures(unittest.TestCase):
             if not missing_flutter:
                 stubs['flutter'] = ('if [ "$1" = build ]; then exit 42; fi\n'
                                     'exit 0')
+            if gradle_failure:
+                stubs['dart'] = 'exit 0'
+                stubs['flutter'] = 'exit 0'
+                (root / 'android').mkdir()
+                gradle = root / 'android/gradlew'
+                gradle.write_text('#!/bin/bash\nif [ "$1" = --version ]; then exit 31; fi\nexit 0\n')
+                gradle.chmod(0o755)
             for name, body in stubs.items():
                 executable = bin_dir / name
                 executable.write_text('#!/bin/bash\n' + body + '\n')
@@ -60,6 +67,14 @@ class RunnerFailures(unittest.TestCase):
         self.assertIn('ios-toolchain\tBLOCKED\t127', rows)
         self.assertNotIn('android-inspection\tPASS', rows)
         self.assertIn('tests.command', commands)
+
+    def test_gradle_failure_precedes_missing_artifacts_and_platform(self):
+        result, rows, _ = self.exercise(gradle_failure=True)
+        self.assertEqual(result.returncode, 31, result.stderr)
+        self.assertIn('gradle-version\tFAIL\t31', rows)
+        self.assertIn('android-inspection\tFAIL\t1', rows)
+        self.assertIn('ios-toolchain\tBLOCKED\t127', rows)
+        self.assertNotIn('android-inspection\tPASS', rows)
 
 
 if __name__ == '__main__':

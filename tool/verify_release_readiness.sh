@@ -71,13 +71,11 @@ fi
 # Configure Flutter's ignored wrapper/local properties; Gradle then honors this
 # invocation's JAVA_HOME even on hosts where Flutter selects another Java.
 if [ "$ready" -eq 0 ] && run android-config flutter build apk --debug --config-only --no-pub; then
-  (
-    cd android || exit 1
-    run gradle-version ./gradlew --version
-    run android-build ./gradlew assembleDebug processReleaseMainManifest
-  )
+  cd android || exit 1
+  run gradle-version ./gradlew --version
+  run android-build ./gradlew assembleDebug processReleaseMainManifest
   android_code=$?
-  # Subshell results are logged but its overall variable is isolated.
+  cd "$root" || exit 1
   if [ "$android_code" -ne 0 ]; then record android-artifacts BLOCKED "$android_code"; else
     run android-inspection python3 - "$root" <<'PY'
 import hashlib, pathlib, sys, xml.etree.ElementTree as ET
@@ -137,9 +135,5 @@ PY
 else
   blocked ios-toolchain
 fi
-# Include nonzero statuses from subshells (including Gradle version checks).
-while IFS=$'\t' read -r label status code; do
-  if [ "$status" != status ] && [ "$code" != 0 ] && [ "$overall" -eq 0 ]; then overall=$code; fi
-done < "$summary"
 printf 'Evidence: %s\nExit: %s\n' "$out" "$overall"
 exit "$overall"

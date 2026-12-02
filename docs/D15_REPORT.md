@@ -38,15 +38,15 @@ Inspection parses the generated release manifest, requires numeric resolved min/
 
 ## 3. Artifact inspection
 
-Run `20261202T200511Z-48819` completed with exit 0 on 2026-12-03 KST (2026-12-02 UTC). Android has resolved min SDK 24 / target SDK 36 and only the app-defined signature-level `com.example.scentory.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` requested in the generated **release** manifest. INTERNET/AD_ID/BILLING are absent there; this is not a claim about the tooling-enabled debug manifest or native traffic. Existing Android namespace/JNI, AGP/Kotlin and Gradle deprecation warnings remain; no dependencies were changed to silence them.
+Run `20261202T200944Z-52024` completed with exit 0 on 2026-12-03 KST (2026-12-02 UTC). Android has resolved min SDK 24 / target SDK 36 and only the app-defined signature-level `com.example.scentory.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` requested in the generated **release** manifest. INTERNET/AD_ID/BILLING are absent there; this is not a claim about the tooling-enabled debug manifest or native traffic. Existing Android namespace/JNI, AGP/Kotlin and Gradle deprecation warnings remain; no dependencies were changed to silence them.
 
-Evidence directory: `build/release-readiness/20261202T200511Z-48819/` in this worktree, candidate `be783bf0501cbcb1d9fce37c216ffddecab2d87c` plus untracked D15 report/tools captured in `candidate.txt` and `source-inventory.log`. App/engine/fixtures/dependencies are unchanged from that candidate. This is fresh evidence, not a repeat of the historical report.
+Evidence directory: `build/release-readiness/20261202T200944Z-52024/` in this worktree, candidate `702a9ee1d93e467c10fdb2f2b115fc9cf698d4d9` plus the two modified runner/test files captured in `candidate.txt` and `source-inventory.log`. App/engine/fixtures/dependencies are unchanged from that candidate. This is fresh evidence, not a repeat of the historical report. Runner SHA-256 `1dc97932aafdf25e84c0e9fe0fe83e6015d63abe8e9863a6b2b0d61f90199952` and harness SHA-256 `327a5fca84f7d678da9510907ff0f3b6fbb04da0156af89c53037ab4400d67df` match the final code; subsequent report edits only transcribe these results.
 
 | Artifact | SHA-256 / inspection |
 | --- | --- |
 | `build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml` | `916439076ed61c3d3130e2373a4374d65fe1257afe7822ab00f54afb6a34b3d2` |
 | `build/app/outputs/apk/debug/app-debug.apk` | `f2af76382db879808f2893957edf5af8636cd807df52c57bc63384cf145b2570` |
-| `build/ios/iphonesimulator/Runner.app` regular-file inventory | `91e1fdbad7f74165662da7de2504887b238dcc584bf169d3245e177a464a2cbd`; per-file hashes in `ios-inspection.log` |
+| `build/ios/iphonesimulator/Runner.app` regular-file inventory | `87f1f8227110160756f64216820ffc4294784f71e429283792696e8d0991eef1`; per-file hashes in `ios-inspection.log` |
 
 Simulator Info.plist: minimum OS **15.0**, SDK **iphonesimulator27.2**, Xcode **2720**, placeholder ID `com.example.scentory`. Available privacy manifest: `Frameworks/Flutter.framework/PrivacyInfo.xcprivacy`; declared tracking false, empty tracking-domain/collected-data arrays, file-timestamp reasons `0A2A.1`/`C617.1`, system-boot-time reason `35F9.1`. These are observed declarations, not independently verified required-reason usage or native behavior. No aggregate signed-archive privacy audit has occurred.
 
@@ -62,7 +62,7 @@ JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-18.0.2.1.jdk/Contents/Home tool/
 
 `results.tsv` records generation, formatting, analyzer, **33 Flutter tests**, Android configuration/build/manifest inspection and unsigned simulator build/inspection passing. Existing engine, offline, database reopen/rollback, preferences and bilingual accessibility tests are reused; no app behavior tests or dependencies were added.
 
-Failure verification: `python3 -m unittest discover -s tool -p 'test_*.py' -v` passed **2 tests**. Isolated temporary repositories and executable stubs (no actual SDK calls) verify (a) absent Flutter → BLOCKED 127, zero PASS rows and no executed checks; (b) formatting exit 23 followed by Android configure exit 42 → exact FAIL rows, Android artifacts BLOCKED, unavailable iOS BLOCKED, overall exit 23, and continued independent test command. Stub successes are harness plumbing, never platform verification. Exploratory run `20261202T200355Z-47856` failed (127) because the script was edited during execution; its partial passes are excluded from completion evidence. The successful run above used the stable runner.
+Failure verification: `python3 -m unittest discover -s tool -p 'test_*.py' -v` passed **3 tests**. Isolated temporary repositories and executable stubs (no actual SDK calls) verify (a) absent Flutter → BLOCKED 127, zero PASS rows and no executed checks; (b) formatting exit 23 followed by Android configure exit 42 → exact FAIL rows, Android artifacts BLOCKED, unavailable iOS BLOCKED, overall exit 23, and continued independent test command; (c) Gradle version exit 31 followed by a missing artifact inspection failure and unavailable iOS retains overall exit 31. This third case caught and fixed subshell failure-state loss during self-review. Stub successes are harness plumbing, never platform verification. Exploratory run `20261202T200355Z-47856` failed (127) because the script was edited during execution; its partial passes are excluded from completion evidence. The successful run above used the stable runner.
 
 ### Manual matrix — every result NOT RUN
 
@@ -85,15 +85,15 @@ Screenshots/icon/listing/support-policy URL approvals remain in the external dev
 
 ## 5. Self-review and closure
 
-Local D15 is complete; D12–14 and every external gate remain open. Changed files: the runner, its two isolated failure tests, this report, plan/roadmap status, and two CI steps to run shell syntax plus the failure tests. No application, pure Dart engine, fixture, schema, lockfile, dependency or platform signing configuration changed. No generated source, binary, secret, real ingredient data, new SDK, account action or publication is included. This is self-review, not independent human/legal approval.
+Local D15 is complete; D12–14 and every external gate remain open. Changed files: the runner, its three isolated failure tests, this report, plan/roadmap status, and two CI steps to run shell syntax plus the failure tests. No application, pure Dart engine, fixture, schema, lockfile, dependency or platform signing configuration changed. No generated source, binary, secret, real ingredient data, new SDK, account action or publication is included. This is self-review, not independent human/legal approval.
 
 | Status | Exact checks / evidence |
 | --- | --- |
-| PASS | Full runner invocation above, exit 0; `results.tsv` and per-command logs in `build/release-readiness/20261202T200511Z-48819/` |
+| PASS | Full runner invocation above, exit 0; `results.tsv` and per-command logs in `build/release-readiness/20261202T200944Z-52024/` |
 | PASS | `flutter pub get --enforce-lockfile`; `dart run build_runner build`; `dart format --output=none --set-exit-if-changed lib test`; `flutter analyze --no-pub`; `flutter test --no-pub` (33 tests) |
 | PASS | `flutter build apk --debug --config-only --no-pub`; in `android`, `./gradlew --version` and `./gradlew assembleDebug processReleaseMainManifest`; `flutter build ios --simulator --debug --no-codesign --no-pub`; inline Python artifact inspections recorded by runner |
-| PASS | `bash -n tool/verify_release_readiness.sh`; `python3 -m unittest discover -s tool -p 'test_*.py' -v` (2 failure-path tests); `git diff --check`; local Markdown link existence check |
+| PASS | `bash -n tool/verify_release_readiness.sh`; `python3 -m unittest discover -s tool -p 'test_*.py' -v` (3 failure-path tests); `git diff --check`; local Markdown link existence check |
 | FAIL (excluded exploratory evidence) | `20261202T200355Z-47856`, overall 127 after editing a running script; replaced by the stable successful run, no artifact passes claimed from it |
 | BLOCKED / NOT RUN | Every owner gate and physical-device row above; final signed artifact/native behavior audit; legal/rights/audience/account approvals; submission and monetization |
 
-The fixture failure statuses 23/42/127 are intentional assertions inside passing harness tests, not failures of the successful real-toolchain run. Hosted CI evidence belongs to this PR's current commit and is reported on the PR; historical PR #7 checks are not reused. No D16 or later stage is started.
+The fixture failure statuses 1/23/31/42/127 are intentional assertions inside passing harness tests, not failures of the successful real-toolchain run. Hosted CI evidence belongs to this PR's current commit and is reported on the PR; historical PR #7 checks are not reused. No D16 or later stage is started.
