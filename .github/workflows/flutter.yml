@@ -18,6 +18,8 @@ jobs:
           flutter-version: '3.47.9'
           channel: stable
           cache: true
+      - run: bash -n tool/verify_release_readiness.sh
+      - run: python3 -m unittest discover -s tool -p 'test_*.py' -v
       - run: flutter pub get
       - run: dart run build_runner build
       - run: dart format --output=none --set-exit-if-changed lib test
