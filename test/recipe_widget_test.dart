@@ -34,6 +34,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Create collection'));
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('bottle-color-none')), findsNothing);
       await tester.enterText(find.byType(TextFormField), 'Experiments');
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
@@ -64,7 +65,7 @@ void main() {
       expect(find.textContaining('Saved source references'), findsOneWidget);
       final recipe = (await db.select(db.recipes).get()).single;
       expect(recipe.collectionId, isNotNull);
-      await tester.tap(find.text('Edit blend / name / collection'));
+      await tester.tap(find.text('Edit blend / name / collection / color'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save recipe'));
       await tester.pumpAndSettle();

@@ -102,8 +102,8 @@ class SettingsScreen extends ConsumerWidget {
           ),
           Text(
             context.tr(
-              '이 빌드에는 로그인, 서버, 광고, 분석, 원격 오류 보고, AI API 또는 결제 SDK가 없습니다. 앱은 레시피, 컬렉션, 언어 설정을 기기 내 SQLite에 저장하며 개발자에게 전송하지 않습니다. 검색어와 저장하지 않은 배합은 메모리에만 유지됩니다.',
-              'This build has no account, server, advertising, analytics, remote crash reporting, AI API or billing SDK. Recipes, collections and language preferences are stored in SQLite on this device and are not sent to the developer. Searches and unsaved blends remain in memory.',
+              '이 빌드에는 로그인, 서버, 광고, 분석, 원격 오류 보고, AI API 또는 결제 SDK가 없습니다. 앱은 장식용 병 색상을 포함한 레시피, 컬렉션, 언어 설정을 기기 내 SQLite에 저장하며 개발자에게 전송하지 않습니다. 검색어와 저장하지 않은 배합은 메모리에만 유지됩니다.',
+              'This build has no account, server, advertising, analytics, remote crash reporting, AI API or billing SDK. Recipes (including decorative bottle colors), collections and language preferences are stored in SQLite on this device and are not sent to the developer. Searches and unsaved blends remain in memory.',
             ),
           ),
           Text(

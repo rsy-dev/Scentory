@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -38,13 +39,14 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
       final db = ref.read(databaseProvider);
       final collections = await db.select(db.recipeCollections).get();
       if (!mounted) return;
-      final result = await showDialog<(String, String?)>(
+      final result = await showDialog<(String, String?, Value<String?>)>(
         context: context,
         builder: (context) => RecipeMetadataDialog(
           title: context.tr('레시피 저장', 'Save recipe'),
           name: widget.stored?.recipe.name ?? '',
           collectionId: widget.stored?.recipe.collectionId,
           collections: collections,
+          bottleColor: widget.stored?.recipe.bottleColor,
         ),
       );
       if (result == null || !mounted) return;
@@ -55,6 +57,7 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
         catalog: catalog,
         parts: parts,
         collectionId: result.$2,
+        bottleColor: result.$3,
         updating: widget.stored != null,
       );
       ref.invalidate(storedRecipeProvider(id));

@@ -24,7 +24,7 @@ Future ads are blocked until Families compliance, child-directed configuration a
 
 | Data / behavior | Current implementation | Declaration caution |
 | --- | --- | --- |
-| Recipe and collection names, parts, source refs, catalog/engine versions, timestamps, membership | Device SQLite; app CRUD/deletion | App does not transmit to developer. SQLite deletion is not secure erasure. User content is not uploaded or shared socially. |
+| Recipe and collection names, parts, source refs, catalog/engine versions, timestamps, membership, optional decorative bottle color | Device SQLite; app CRUD/deletion | App does not transmit to developer. SQLite deletion is not secure erasure. User content is not uploaded or shared socially. |
 | Language preference | SQLite (`ko`, `en`, `system`) | Not consent, age, identity or purchase entitlement. |
 | Search / unsaved blend | Memory | Lost on process termination; no analytics events. |
 | Bundled catalog | Three fictional fixtures, unverified distribution rights | No remote data request, real ingredient evidence or validated output. |

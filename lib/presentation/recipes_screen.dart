@@ -1,12 +1,15 @@
 import 'dart:math';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/bottle_color.dart';
 import '../data/database.dart';
 import '../data/providers.dart';
 import 'blend_screen.dart';
+import 'bottle_color.dart';
 import 'language.dart';
 
 String localId() =>
@@ -51,10 +54,12 @@ class RecipeMetadataDialog extends StatefulWidget {
     this.name = '',
     this.collectionId,
     this.collections,
+    this.bottleColor,
     super.key,
   });
   final String title, name;
   final String? collectionId;
+  final String? bottleColor;
   final List<RecipeCollection>? collections;
   @override
   State<RecipeMetadataDialog> createState() => _RecipeMetadataDialogState();
@@ -66,6 +71,7 @@ class _RecipeMetadataDialogState extends State<RecipeMetadataDialog> {
       widget.collections?.any((c) => c.id == widget.collectionId) == true
       ? widget.collectionId
       : null;
+  Value<String?> colorChange = const Value.absent();
   final form = GlobalKey<FormState>();
   @override
   void dispose() {
@@ -111,6 +117,40 @@ class _RecipeMetadataDialogState extends State<RecipeMetadataDialog> {
                 ],
                 onChanged: (value) => collectionId = value,
               ),
+            if (widget.collections != null) ...[
+              Text(context.tr('병 색상 · 장식용', 'Bottle color · Decorative')),
+              Text(
+                context.tr(
+                  '향이나 실제 액체 색상을 나타내지 않습니다.',
+                  'Does not represent scent or actual liquid color.',
+                ),
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final token in <String?>[
+                    null,
+                    ...BottleColor.values.map((c) => c.name),
+                  ])
+                    ChoiceChip(
+                      key: ValueKey('bottle-color-${token ?? 'none'}'),
+                      avatar: BottleColorSwatch(token: token),
+                      label: Text(bottleColorName(context, token)),
+                      selected:
+                          (colorChange.present
+                              ? colorChange.value
+                              : widget.bottleColor) ==
+                          token,
+                      onSelected: (_) =>
+                          setState(() => colorChange = Value(token)),
+                    ),
+                ],
+              ),
+              if (!colorChange.present &&
+                  widget.bottleColor != null &&
+                  !BottleColor.values.any((c) => c.name == widget.bottleColor))
+                BottleColorLabel(token: widget.bottleColor),
+            ],
           ],
         ),
       ),
@@ -123,7 +163,11 @@ class _RecipeMetadataDialogState extends State<RecipeMetadataDialog> {
       FilledButton(
         onPressed: () {
           if (form.currentState!.validate()) {
-            Navigator.pop(context, (name.text.trim(), collectionId));
+            Navigator.pop(context, (
+              name.text.trim(),
+              collectionId,
+              colorChange,
+            ));
           }
         },
         child: Text(context.tr('저장', 'Save')),
@@ -141,7 +185,7 @@ class RecipesScreen extends ConsumerStatefulWidget {
 class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   String? filter;
   Future<void> collection([RecipeCollection? collection]) async {
-    final result = await showDialog<(String, String?)>(
+    final result = await showDialog<(String, String?, Value<String?>)>(
       context: context,
       builder: (context) => RecipeMetadataDialog(
         title: context.tr('컬렉션', 'Collection'),
@@ -292,7 +336,13 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                       Card(
                         child: ListTile(
                           title: Text(r.name),
-                          subtitle: Text(r.dataVersion),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(r.dataVersion),
+                              BottleColorLabel(token: r.bottleColor),
+                            ],
+                          ),
                           onTap: () => context.push('/recipes/${r.id}'),
                         ),
                       ),
@@ -341,6 +391,7 @@ class RecipeScreen extends ConsumerWidget {
                   stored.recipe.name,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
+                BottleColorLabel(token: stored.recipe.bottleColor),
                 Text(
                   context.tr(
                     '휴리스틱 레시피 · 검증된 향 또는 안전성 예측 아님',
@@ -377,8 +428,8 @@ class RecipeScreen extends ConsumerWidget {
                         },
                   child: Text(
                     context.tr(
-                      '배합 / 이름 / 컬렉션 편집',
-                      'Edit blend / name / collection',
+                      '배합 / 이름 / 컬렉션 / 색상 편집',
+                      'Edit blend / name / collection / color',
                     ),
                   ),
                 ),

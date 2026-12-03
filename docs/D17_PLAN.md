@@ -1,18 +1,18 @@
 # D17 — local recipe bottle color
 
-Status: **planned only; implementation not started**. This defines one stage, not a release date or distribution approval. D15 is complete. D16 physical-device validation remains the preceding, externally blocked stage in Orca item #6, pending the user-provided devices/build; this plan neither repeats its work nor changes its status. D17 planning can proceed independently, but does not close or bypass D16 for release.
+Status: **implementation and automated validation complete; distribution remains blocked**. See [implementation evidence](D17_REPORT.md). This defines one stage, not a release date or distribution approval. D15 is complete. D16 physical-device validation remains the preceding, externally blocked stage in Orca item #6, pending the user-provided devices/build; this plan neither repeats its work nor changes its status. User-authorized D17 implementation proceeds independently, but does not close or bypass D16 for release.
 
 ## Evidence and choice
 
 Baseline: merged main `b83fdd40e075b2a576a07f05af0a60645f3a0c89`, [PR #8](https://github.com/rsy-dev/Scentory/pull/8). [PR #7](https://github.com/rsy-dev/Scentory/pull/7), [D15 plan](D15_PLAN.md) and [D15 report](D15_REPORT.md) define no later product stage. The roadmap therefore needs a bounded next definition, not speculative implementation.
 
-[PRODUCT.md](PRODUCT.md) explicitly includes recipe names and bottle colors; [UI_UX.md](UI_UX.md) places names and bottle colors in the collection view. Current [schema v3](../lib/data/database.dart) stores names, ratios, provenance, versions and collection membership but no color. [RecipeMetadataDialog](../lib/presentation/recipes_screen.dart) edits names and collections only. Complete that existing product requirement with an optional, decorative color for each saved recipe. Reuse the existing recipe name; do not add a second bottle-name field.
+[PRODUCT.md](PRODUCT.md) explicitly includes recipe names and bottle colors; [UI_UX.md](UI_UX.md) places names and bottle colors in the collection view. At the planning baseline, [schema v3](../lib/data/database.dart) stores names, ratios, provenance, versions and collection membership but no color. [RecipeMetadataDialog](../lib/presentation/recipes_screen.dart) then edited names and collections only. Complete that existing product requirement with an optional, decorative color for each saved recipe. Reuse the existing recipe name; do not add a second bottle-name field.
 
 This is a small extension of the completed D8–9 storage/UI slice. Expanding the real catalog, adding accord recommendations or time predictions would require additional data/evidence decisions; ads and Pro remain separately gated. Color needs no fragrance data, sensor, remote service, image asset or SDK. It must never encode scent, concentration, safety, quality or predicted liquid color.
 
 ## Scope and ordered acceptance criteria
 
-Implement these steps in order in a subsequent implementation PR. This planning PR changes documentation only.
+The implementation follows these ordered acceptance criteria; see [D17 report](D17_REPORT.md) for evidence. The original planning PR changed documentation only.
 
 | Order | Deliverable | Acceptance criteria |
 | --- | --- | --- |

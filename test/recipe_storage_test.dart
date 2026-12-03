@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scentory/data/database.dart';
 import 'package:scentory/domain/catalog.dart';
@@ -39,6 +40,7 @@ void main() {
       expect(old.recipe.dataVersion, 'old-catalog');
       expect(old.recipe.updatedAt.millisecondsSinceEpoch, 123456000);
       expect(old.recipe.engineVersion, isNull);
+      expect(old.recipe.bottleColor, isNull);
       expect(old.recipe.collectionId, isNull);
       expect(old.parts.single.sourceRefs, '[]');
       expect(old.ratios, {'retired-ingredient': 0.12345678912345});
@@ -92,11 +94,13 @@ void main() {
           catalog: catalog,
           parts: ratios,
           collectionId: 'c',
+          bottleColor: const Value('rose'),
         );
         await db.close();
         db = AppDatabase(NativeDatabase(file));
         var stored = await db.loadRecipe('r');
         expect(stored.ratios, ratios);
+        expect(stored.recipe.bottleColor, 'rose');
         expect(stored.recipe.collectionId, 'c');
         expect(stored.recipe.engineVersion, ScentProfile.engineVersion);
         expect(stored.recipe.dataVersion, catalog.dataVersion);
@@ -120,11 +124,13 @@ void main() {
             catalog: catalog,
             parts: {'demo-sun': 2},
             collectionId: 'missing',
+            bottleColor: const Value('blue'),
             updating: true,
           ),
           throwsA(isA<SqliteException>()),
         );
         expect((await db.loadRecipe('r')).ratios, ratios);
+        expect((await db.loadRecipe('r')).recipe.bottleColor, 'rose');
         await db.saveRecipe(
           id: 'r',
           name: 'Edited',
@@ -145,6 +151,106 @@ void main() {
         await db.close();
         await directory.delete(recursive: true);
       }
+    },
+  );
+
+  for (final version in [2, 3]) {
+    test(
+      'v$version migration preserves all existing metadata and zero ratios',
+      () async {
+        final db = AppDatabase(
+          NativeDatabase.memory(
+            setup: (raw) {
+              raw.execute(
+                'CREATE TABLE recipe_collections (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL)',
+              );
+              raw.execute(
+                "INSERT INTO recipe_collections VALUES ('c', 'Collection')",
+              );
+              raw.execute(
+                'CREATE TABLE recipes (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, data_version TEXT NOT NULL, engine_version TEXT, collection_id TEXT REFERENCES recipe_collections(id), updated_at INTEGER NOT NULL)',
+              );
+              raw.execute(
+                "INSERT INTO recipes VALUES ('r', '보존', 'old-data', 'old-engine', 'c', 123456)",
+              );
+              raw.execute(
+                'CREATE TABLE recipe_parts (recipe_id TEXT NOT NULL REFERENCES recipes(id), ingredient_id TEXT NOT NULL, relative_parts REAL NOT NULL CHECK(relative_parts >= 0), source_refs TEXT NOT NULL, PRIMARY KEY(recipe_id, ingredient_id))',
+              );
+              raw.execute(
+                "INSERT INTO recipe_parts VALUES ('r', 'old', 0.12345678912345, '[\"original\"]'), ('r', 'zero', 0, '[]')",
+              );
+              if (version == 3) {
+                raw.execute(
+                  'CREATE TABLE app_preferences (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL)',
+                );
+                raw.execute(
+                  "INSERT INTO app_preferences VALUES ('language', 'en')",
+                );
+              }
+              raw.execute('PRAGMA user_version = $version');
+            },
+          ),
+        );
+        addTearDown(db.close);
+        final stored = await db.loadRecipe('r');
+        expect(stored.recipe.id, 'r');
+        expect(stored.recipe.name, '보존');
+        expect(stored.recipe.updatedAt.millisecondsSinceEpoch, 123456000);
+        expect(stored.recipe.dataVersion, 'old-data');
+        expect(stored.recipe.engineVersion, 'old-engine');
+        expect(stored.recipe.collectionId, 'c');
+        expect(stored.recipe.bottleColor, isNull);
+        expect(stored.ratios, {'old': 0.12345678912345, 'zero': 0});
+        expect(
+          stored.parts.firstWhere((p) => p.ingredientId == 'old').sourceRefs,
+          '["original"]',
+        );
+        expect(
+          (await db.select(db.recipeCollections).get()).single.name,
+          'Collection',
+        );
+        expect(await db.loadLanguage(), version == 3 ? 'en' : 'ko');
+      },
+    );
+  }
+
+  test(
+    'color defaults, changes, clears and unknown tokens are preserved',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      Future<void> save(Value<String?> color, {bool updating = true}) =>
+          db.saveRecipe(
+            id: 'r',
+            name: 'Recipe',
+            catalog: catalog,
+            parts: {'demo-sun': 1},
+            bottleColor: color,
+            updating: updating,
+          );
+      await save(const Value.absent(), updating: false);
+      expect((await db.loadRecipe('r')).recipe.bottleColor, isNull);
+      await save(const Value('blue'));
+      expect((await db.loadRecipe('r')).recipe.bottleColor, 'blue');
+      await save(const Value(null));
+      expect((await db.loadRecipe('r')).recipe.bottleColor, isNull);
+      await db.customStatement(
+        "UPDATE recipes SET bottle_color = 'future-color'",
+      );
+      final before = await db.loadRecipe('r');
+      expect(before.recipe.bottleColor, 'future-color');
+      expect((await db.loadRecipe('r')).recipe, before.recipe);
+      await expectLater(save(const Value('future-color')), throwsArgumentError);
+      await expectLater(save(const Value('#ffffff')), throwsArgumentError);
+      await save(const Value.absent());
+      expect((await db.loadRecipe('r')).recipe.bottleColor, 'future-color');
+      await db.customStatement(
+        "UPDATE recipes SET data_version = 'incompatible'",
+      );
+      await expectLater(save(const Value('rose')), throwsStateError);
+      expect((await db.loadRecipe('r')).recipe.bottleColor, 'future-color');
+      await db.deleteRecipe('r');
+      expect(await db.select(db.recipes).get(), isEmpty);
     },
   );
 
