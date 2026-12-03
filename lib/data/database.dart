@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../domain/catalog.dart';
 import '../domain/scent_engine.dart';
+import 'bottle_color.dart';
 
 part 'database.g.dart';
 
@@ -11,6 +12,7 @@ class Recipes extends Table {
   TextColumn get id => text()();
   TextColumn get name => text().withLength(min: 1, max: 120)();
   TextColumn get dataVersion => text()();
+  TextColumn get bottleColor => text().nullable()();
   TextColumn get engineVersion => text().nullable()();
   TextColumn get collectionId => text().nullable().references(
     RecipeCollections,
@@ -76,10 +78,11 @@ class StoredRecipe {
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
+      if (from < 4) await m.addColumn(recipes, recipes.bottleColor);
       if (from < 3) await m.createTable(appPreferences);
       if (from < 2) {
         await m.createTable(recipeCollections);
@@ -128,6 +131,7 @@ class AppDatabase extends _$AppDatabase {
   });
 
   /// Stores raw relative parts, never rounded percentages. Zero parts are kept.
+  /// An absent color preserves existing metadata; explicit null clears it.
   Future<void> saveRecipe({
     required String id,
     required String name,
@@ -135,7 +139,13 @@ class AppDatabase extends _$AppDatabase {
     required Map<String, double> parts,
     String? collectionId,
     bool updating = false,
+    Value<String?> bottleColor = const Value.absent(),
   }) async {
+    if (bottleColor.present &&
+        bottleColor.value != null &&
+        !BottleColor.values.any((color) => color.name == bottleColor.value)) {
+      throw ArgumentError('Unsupported bottle color');
+    }
     final cleanName = name.trim();
     if (cleanName.isEmpty ||
         cleanName.length > 120 ||
@@ -153,6 +163,7 @@ class AppDatabase extends _$AppDatabase {
         updatedAt: DateTime.now(),
         engineVersion: Value(ScentProfile.engineVersion),
         collectionId: Value(collectionId),
+        bottleColor: bottleColor,
       );
       if (updating) {
         final existing = await loadRecipe(id);
