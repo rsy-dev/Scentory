@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -360,11 +361,68 @@ final storedRecipeProvider = FutureProvider.autoDispose
       (ref, id) => ref.watch(databaseProvider).loadRecipe(id),
     );
 
-class RecipeScreen extends ConsumerWidget {
+class RecipeScreen extends ConsumerStatefulWidget {
   const RecipeScreen({required this.id, super.key});
   final String id;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+  ConsumerState<RecipeScreen> createState() => _RecipeScreenState();
+}
+
+class _RecipeScreenState extends ConsumerState<RecipeScreen> {
+  bool editing = false;
+  String get id => widget.id;
+
+  bool canEdit(StoredRecipe stored) {
+    final catalog = ref.read(catalogProvider);
+    return !catalog.isLoading &&
+        !catalog.hasError &&
+        catalog.asData != null &&
+        stored.canEdit(catalog.asData!.value);
+  }
+
+  Future<void> edit(StoredRecipe stored) async {
+    if (editing || !canEdit(stored)) return;
+    setState(() => editing = true);
+    try {
+      final draft = ref.read(blendProvider);
+      if (draft.isNotEmpty && !mapEquals(draft, stored.ratios)) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            scrollable: true,
+            title: Text(context.tr('현재 배합을 교체할까요?', 'Replace current blend?')),
+            content: Text(
+              context.tr(
+                '이 레시피를 편집하면 현재 세션의 배합이 교체됩니다. 저장을 누르기 전까지 저장된 레시피는 변경되지 않습니다.',
+                'Editing this recipe replaces the current session blend. Saved recipes stay unchanged until you choose Save.',
+              ),
+            ),
+            actions: [
+              TextButton(
+                autofocus: true,
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(context.tr('취소', 'Cancel')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(context.tr('교체하고 편집', 'Replace and edit')),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !mounted) return;
+      }
+      if (!mounted) return;
+      if (!canEdit(stored)) return;
+      ref.read(blendProvider.notifier).replace(stored.ratios);
+      await context.push('/blend', extra: stored);
+    } finally {
+      if (mounted) setState(() => editing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(context.tr('저장된 레시피', 'Saved recipe')),
       actions: const [LanguageButton()],
@@ -382,8 +440,8 @@ class RecipeScreen extends ConsumerWidget {
             ),
           ),
           data: (stored) {
-            final catalog = ref.watch(catalogProvider).asData?.value;
-            final editable = catalog != null && stored.canEdit(catalog);
+            ref.watch(catalogProvider);
+            final editable = canEdit(stored);
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -418,14 +476,7 @@ class RecipeScreen extends ConsumerWidget {
                     ),
                   ),
                 FilledButton(
-                  onPressed: !editable
-                      ? null
-                      : () async {
-                          ref
-                              .read(blendProvider.notifier)
-                              .replace(stored.ratios);
-                          context.push('/blend', extra: stored);
-                        },
+                  onPressed: !editable || editing ? null : () => edit(stored),
                   child: Text(
                     context.tr(
                       '배합 / 이름 / 컬렉션 / 색상 편집',
