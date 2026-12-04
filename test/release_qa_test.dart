@@ -75,6 +75,8 @@ void main() {
           await mount(tester, db);
           await tester.tap(find.text('Browse catalog'));
           await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(ChoiceChip, 'Top'));
+          await tester.pumpAndSettle();
           await tester.enterText(find.byType(TextField), 'Sun');
           await tester.pumpAndSettle();
           await tester.tap(find.text('Fictional Sun A'));
