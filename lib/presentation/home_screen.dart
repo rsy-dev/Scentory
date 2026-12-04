@@ -51,7 +51,7 @@ class HomeScreen extends StatelessWidget {
                       child: Text(
                         context.tr(
                           '향을 탐색하는 작은 실험실',
-                          'A little laboratory for scent exploration',
+                          'A little lab to explore scent',
                         ),
                         style: theme.textTheme.headlineMedium?.copyWith(
                           color: const Color(0xFFFFF0DC),

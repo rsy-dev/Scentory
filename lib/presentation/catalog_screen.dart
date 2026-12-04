@@ -89,7 +89,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 TextField(
                   controller: searchController,
                   decoration: InputDecoration(
-                    labelText: context.tr('이름 검색', 'Search names'),
+                    labelText: context.tr('이름 검색', 'Search'),
                     prefixIcon: const Icon(Icons.search),
                   ),
                   onChanged: (value) => setState(() => query = value),
