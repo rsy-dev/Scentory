@@ -289,8 +289,13 @@ void main() {
             ),
             findsOneWidget,
           );
-          await tester.ensureVisible(find.text('긴 이름 Long recipe name'));
-          await tester.tap(find.text('긴 이름 Long recipe name'));
+          final savedRecipe = find.text('긴 이름 Long recipe name');
+          await Scrollable.ensureVisible(
+            tester.element(savedRecipe),
+            alignment: 0.5,
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(savedRecipe);
           await tester.pumpAndSettle();
           expect(
             find.textContaining(

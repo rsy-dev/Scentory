@@ -10,6 +10,7 @@ import '../domain/catalog.dart';
 import '../domain/scent_engine.dart';
 import 'catalog_screen.dart';
 import 'language.dart';
+import 'scentory_theme.dart';
 
 class BlendDraft extends Notifier<Map<String, double>> {
   @override
@@ -100,8 +101,9 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(context.tr('조향 실험실', 'Blending lab')),
+    appBar: ScreenBar(
+      scaler: MediaQuery.textScalerOf(context),
+      title: context.tr('조향 실험실', 'Blending lab'),
       leading: BackButton(onPressed: () => context.go('/')),
       actions: const [LanguageButton()],
     ),
@@ -116,9 +118,10 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
             final draft = ref.read(blendProvider.notifier);
             final profile = estimateProfile(catalog, parts);
             return ListView(
-              padding: const EdgeInsets.all(16),
+              padding: screenPadding,
               children: [
-                const Notice(),
+                const DemoLabel(),
+                const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed:
                       saving || parts.isEmpty || !parts.values.any((v) => v > 0)
@@ -127,14 +130,19 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
                   icon: const Icon(Icons.save_outlined),
                   label: Text(context.tr('레시피 저장', 'Save recipe')),
                 ),
-                Text(
+                const SizedBox(height: 8),
+                Guidance(
                   context.tr(
                     '저장 버튼으로 기기에 보관하세요. 마지막 유효 입력값을 저장합니다.\n상대 비율 0–100; 농도나 제조량이 아닙니다. 합계는 자동으로 100%로 표시됩니다.',
                     'Use Save to keep this blend on your device. Saves the last valid input values.\nRelative parts 0–100; not concentrations or manufacturing amounts. Shares are automatically normalized to 100%.',
                   ),
                 ),
+                const SizedBox(height: 16),
+                if (parts.length < catalog.ingredients.length)
+                  SectionTitle(context.tr('향료 추가', 'Add ingredients')),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 4,
                   children: [
                     for (final i in catalog.ingredients.where(
                       (i) => !parts.containsKey(i.id),
@@ -147,12 +155,13 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
                       ),
                   ],
                 ),
+                const SizedBox(height: 12),
                 for (final i in catalog.ingredients.where(
                   (i) => parts.containsKey(i.id),
                 ))
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(12),
+                      padding: panelPadding,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -166,6 +175,7 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
                               'Normalized share: ${((profile.blend[i.id] ?? 0) * 100).toStringAsFixed(1)}%',
                             ),
                           ),
+                          const SizedBox(height: 12),
                           PartsInput(
                             key: ValueKey('parts-${i.id}'),
                             value: parts[i.id]!,
@@ -207,7 +217,14 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
                     onPressed: saving ? null : confirmClear,
                     child: Text(context.tr('배합 비우기', 'Clear blend')),
                   ),
-                ProfileView(catalog: catalog, profile: profile),
+                const Notice(showDemoLabel: false),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: panelPadding,
+                    child: ProfileView(catalog: catalog, profile: profile),
+                  ),
+                ),
               ],
             );
           },
@@ -307,6 +324,7 @@ class ProfileView extends StatelessWidget {
           context.tr('휴리스틱 프로필 · 가상 데이터', 'Heuristic profile · Fictional data'),
           style: Theme.of(context).textTheme.titleLarge,
         ),
+        const SizedBox(height: 8),
         if (profile.blend.isEmpty)
           Text(
             context.tr(
@@ -326,6 +344,7 @@ class ProfileView extends StatelessWidget {
             '${context.tr(catalog.ingredients.singleWhere((i) => i.id == missing.key).nameKo, catalog.ingredients.singleWhere((i) => i.id == missing.key).nameEn)}: ${missing.value.map((field) => field == 'relativeIntensity' ? context.tr('상대 강도 미확인', 'Unknown relative intensity') : context.tr('향 계열 미확인', 'Unknown family weights')).join(', ')}',
           ),
         if (profile.families != null) ...[
+          const SizedBox(height: 12),
           Text(
             context.tr(
               '향 계열의 상대 가중치 · 향 동일성 확률 아님',
@@ -336,6 +355,7 @@ class ProfileView extends StatelessWidget {
             ProfileBar(label: context.label(entry.key), value: entry.value),
         ],
         if (profile.blend.isNotEmpty) ...[
+          const SizedBox(height: 12),
           Text(
             context.tr(
               '가상 노트별 배합 비율 · 시간 변화 예측 아님',
@@ -379,7 +399,8 @@ class ProfileView extends StatelessWidget {
               ),
             ),
         ],
-        Text(
+        const SizedBox(height: 8),
+        Guidance(
           context.tr(
             '어코드 유사도: 자료 없음\n시간 변화: 구현되지 않음',
             'Accord similarity: no reference data\nTime evolution: not implemented',

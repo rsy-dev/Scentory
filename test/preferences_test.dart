@@ -177,7 +177,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('설정 및 개인정보'), 100);
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await Scrollable.ensureVisible(
+      tester.element(find.text('설정 및 개인정보')),
+      alignment: 0.5,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('설정 및 개인정보'));
     await tester.pumpAndSettle();

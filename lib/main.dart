@@ -10,6 +10,8 @@ import 'presentation/recipes_screen.dart';
 import 'data/database.dart';
 import 'data/providers.dart';
 import 'presentation/settings_screen.dart';
+import 'presentation/home_screen.dart';
+import 'presentation/scentory_theme.dart';
 
 void main() => runApp(const ProviderScope(child: ScentoryApp()));
 
@@ -89,16 +91,8 @@ class _ScentoryAppState extends ConsumerState<ScentoryApp>
             Locale(locale?.languageCode == 'en' ? 'en' : 'ko'),
         supportedLocales: const [Locale('ko'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF835C2D)),
-          scaffoldBackgroundColor: const Color(0xFFFFF9EF),
-        ),
-        darkTheme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFFCEAC7D),
-            brightness: Brightness.dark,
-          ),
-        ),
+        theme: scentoryTheme(Brightness.light),
+        darkTheme: scentoryTheme(Brightness.dark),
         routerConfig: router,
       ),
     );
