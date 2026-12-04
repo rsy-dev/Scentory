@@ -36,6 +36,31 @@ void main() {
     expect(catalog.search('', family: '우디').single.id, 'demo-wood');
     expect(catalog.search('sun', family: '우디'), isEmpty);
   });
+  test(
+    'note filtering intersects names and family without changing records',
+    () {
+      final catalog = Catalog.parse(fixture);
+      expect(catalog.search(''), orderedEquals(catalog.ingredients));
+      for (final note in ['top', 'middle', 'base']) {
+        expect(
+          catalog.search('', note: note).single,
+          same(catalog.ingredients.singleWhere((i) => i.note == note)),
+        );
+      }
+      expect(
+        catalog.search('  SUN ', family: '시트러스', note: 'top').single.id,
+        'demo-sun',
+      );
+      expect(
+        catalog.search('꽃잎', family: '플로럴', note: 'middle').single.id,
+        'demo-petal',
+      );
+      expect(catalog.search('sun', note: 'base'), isEmpty);
+      expect(catalog.search('', family: '우디', note: 'top'), isEmpty);
+      expect(catalog.search('', note: 'unknown'), isEmpty);
+      expect(catalog.search(''), orderedEquals(catalog.ingredients));
+    },
+  );
   for (final mutation in [
     'reference',
     'duplicate',

@@ -116,13 +116,14 @@ class Catalog {
   final List<SourceRecord> sources;
   final List<Ingredient> ingredients;
 
-  List<Ingredient> search(String query, {String? family}) {
+  List<Ingredient> search(String query, {String? family, String? note}) {
     final normalized = query.trim().toLowerCase();
     return ingredients
         .where(
           (i) =>
               '${i.nameKo} ${i.nameEn}'.toLowerCase().contains(normalized) &&
-              (family == null || i.familyWeights.containsKey(family)),
+              (family == null || i.familyWeights.containsKey(family)) &&
+              (note == null || i.note == note),
         )
         .toList();
   }

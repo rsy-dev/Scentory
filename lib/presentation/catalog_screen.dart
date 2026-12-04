@@ -78,6 +78,15 @@ class CatalogScreen extends ConsumerStatefulWidget {
 class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   String query = '';
   String? family;
+  String? note;
+  final searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -92,18 +101,20 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           error: (_, _) =>
               CatalogError(onRetry: () => ref.invalidate(catalogProvider)),
           data: (catalog) {
-            final results = catalog.search(query, family: family);
+            final results = catalog.search(query, family: family, note: note);
             final families =
                 catalog.ingredients
                     .expand((i) => i.familyWeights.keys)
                     .toSet()
                     .toList()
                   ..sort();
+            final notes = catalog.ingredients.map((i) => i.note).toSet();
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 const Notice(),
                 TextField(
+                  controller: searchController,
                   decoration: InputDecoration(
                     labelText: context.tr(
                       '이름 검색 (한국어 / English)',
@@ -113,11 +124,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   ),
                   onChanged: (value) => setState(() => query = value),
                 ),
+                Text(context.tr('계열 필터', 'Family filter')),
                 Wrap(
                   spacing: 8,
                   children: [
                     ChoiceChip(
-                      label: Text(context.tr('전체', 'All')),
+                      label: Text(context.tr('모든 계열', 'All families')),
                       selected: family == null,
                       onSelected: (_) => setState(() => family = null),
                     ),
@@ -130,17 +142,54 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ),
                   ],
                 ),
-                Text(
-                  context.tr(
-                    '${results.length}개 항목',
-                    results.length == 1 ? '1 item' : '${results.length} items',
+                Text(context.tr('가상 노트 필터', 'Fictional note filter')),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: Text(context.tr('모든 노트', 'All notes')),
+                      selected: note == null,
+                      onSelected: (_) => setState(() => note = null),
+                    ),
+                    for (final value in notes)
+                      ChoiceChip(
+                        label: Text(context.label(value)),
+                        selected: note == value,
+                        onSelected: (selected) =>
+                            setState(() => note = selected ? value : null),
+                      ),
+                  ],
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: query.isEmpty && family == null && note == null
+                        ? null
+                        : () => setState(() {
+                            searchController.clear();
+                            query = '';
+                            family = null;
+                            note = null;
+                          }),
+                    child: Text(context.tr('필터 초기화', 'Clear filters')),
+                  ),
+                ),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    context.tr(
+                      '${results.length}개 항목',
+                      results.length == 1
+                          ? '1 item'
+                          : '${results.length} items',
+                    ),
                   ),
                 ),
                 if (results.isEmpty)
                   Text(
                     context.tr(
-                      '일치하는 항목이 없습니다. 검색어나 계열을 바꿔 보세요.',
-                      'No matches. Change the search or family filter.',
+                      '일치하는 항목이 없습니다. 검색어, 계열 또는 노트를 바꾸거나 필터를 초기화하세요.',
+                      'No matches. Change the search, family or note filter, or clear filters.',
                     ),
                   ),
                 for (final i in results)
