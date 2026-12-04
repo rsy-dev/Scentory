@@ -12,6 +12,7 @@ import '../data/providers.dart';
 import 'blend_screen.dart';
 import 'bottle_color.dart';
 import 'language.dart';
+import 'scentory_theme.dart';
 
 String localId() =>
     '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
@@ -205,25 +206,31 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(context.tr('내 레시피', 'My recipes')),
+    appBar: ScreenBar(
+      scaler: MediaQuery.textScalerOf(context),
+      title: context.tr('내 레시피', 'My recipes'),
       leading: BackButton(onPressed: () => context.go('/')),
       actions: const [LanguageButton()],
     ),
     body: ListView(
-      padding: const EdgeInsets.all(16),
+      padding: screenPadding,
       children: [
-        Text(
+        Guidance(
           context.tr(
             '기기에만 저장 · 휴리스틱 탐색용',
             'Saved on this device · Heuristic exploration',
           ),
         ),
-        TextButton.icon(
-          onPressed: () => collection(),
-          icon: const Icon(Icons.create_new_folder),
-          label: Text(context.tr('컬렉션 만들기', 'Create collection')),
+        const SizedBox(height: 12),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: OutlinedButton.icon(
+            onPressed: () => collection(),
+            icon: const Icon(Icons.create_new_folder_outlined),
+            label: Text(context.tr('컬렉션 만들기', 'Create collection')),
+          ),
         ),
+        const SizedBox(height: 12),
         ref
             .watch(collectionsProvider)
             .when(
@@ -238,6 +245,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 ),
               ),
               data: (collections) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Wrap(
                     spacing: 8,
@@ -260,51 +268,58 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                         ),
                     ],
                   ),
+                  if (collections.isNotEmpty) const SizedBox(height: 8),
                   for (final c in collections)
-                    ListTile(
-                      title: Text(c.name),
-                      trailing: Wrap(
-                        children: [
-                          IconButton(
-                            tooltip: context.tr(
-                              '컬렉션 이름 변경',
-                              'Rename collection',
+                    Card(
+                      child: ListTile(
+                        title: Text(c.name),
+                        trailing: Wrap(
+                          children: [
+                            IconButton(
+                              tooltip: context.tr(
+                                '컬렉션 이름 변경',
+                                'Rename collection',
+                              ),
+                              icon: const Icon(Icons.edit),
+                              onPressed: () => collection(c),
                             ),
-                            icon: const Icon(Icons.edit),
-                            onPressed: () => collection(c),
-                          ),
-                          IconButton(
-                            tooltip: context.tr('컬렉션 삭제', 'Delete collection'),
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () async {
-                              if (!await confirmDelete(
-                                    context,
-                                    context.tr(
-                                      '컬렉션만 삭제합니다. 레시피는 미분류로 유지됩니다.',
-                                      'Delete only this collection. Recipes will remain unfiled.',
-                                    ),
-                                  ) ||
-                                  !mounted) {
-                                return;
-                              }
-                              try {
-                                await ref
-                                    .read(databaseProvider)
-                                    .deleteCollection(c.id);
-                                if (mounted && filter == c.id) {
-                                  setState(() => filter = null);
+                            IconButton(
+                              tooltip: context.tr(
+                                '컬렉션 삭제',
+                                'Delete collection',
+                              ),
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () async {
+                                if (!await confirmDelete(
+                                      context,
+                                      context.tr(
+                                        '컬렉션만 삭제합니다. 레시피는 미분류로 유지됩니다.',
+                                        'Delete only this collection. Recipes will remain unfiled.',
+                                      ),
+                                    ) ||
+                                    !mounted) {
+                                  return;
                                 }
-                              } catch (_) {
-                                if (context.mounted) storageError(context);
-                              }
-                            },
-                          ),
-                        ],
+                                try {
+                                  await ref
+                                      .read(databaseProvider)
+                                      .deleteCollection(c.id);
+                                  if (mounted && filter == c.id) {
+                                    setState(() => filter = null);
+                                  }
+                                } catch (_) {
+                                  if (context.mounted) storageError(context);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                 ],
               ),
             ),
+        const SizedBox(height: 12),
         ref
             .watch(recipesProvider)
             .when(
@@ -325,12 +340,28 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     )
                     .toList();
                 return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (visible.isEmpty)
-                      Text(
-                        context.tr(
-                          '저장된 레시피가 없습니다. 실험실에서 배합을 저장하세요.',
-                          'No saved recipes. Save a blend from the lab.',
+                      Card(
+                        child: Padding(
+                          padding: panelPadding,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.bookmarks_outlined,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                context.tr(
+                                  '저장된 레시피가 없습니다. 실험실에서 배합을 저장하세요.',
+                                  'No saved recipes. Save a blend from the lab.',
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     for (final r in visible)
@@ -344,6 +375,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                               BottleColorLabel(token: r.bottleColor),
                             ],
                           ),
+                          trailing: const Icon(Icons.chevron_right),
                           onTap: () => context.push('/recipes/${r.id}'),
                         ),
                       ),
@@ -423,8 +455,9 @@ class _RecipeScreenState extends ConsumerState<RecipeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(context.tr('저장된 레시피', 'Saved recipe')),
+    appBar: ScreenBar(
+      scaler: MediaQuery.textScalerOf(context),
+      title: context.tr('저장된 레시피', 'Saved recipe'),
       actions: const [LanguageButton()],
     ),
     body: ref
@@ -443,14 +476,16 @@ class _RecipeScreenState extends ConsumerState<RecipeScreen> {
             ref.watch(catalogProvider);
             final editable = canEdit(stored);
             return ListView(
-              padding: const EdgeInsets.all(16),
+              padding: screenPadding,
               children: [
                 Text(
                   stored.recipe.name,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
+                const SizedBox(height: 8),
                 BottleColorLabel(token: stored.recipe.bottleColor),
-                Text(
+                const SizedBox(height: 8),
+                Guidance(
                   context.tr(
                     '휴리스틱 레시피 · 검증된 향 또는 안전성 예측 아님',
                     'Heuristic recipe · Not a validated scent or safety prediction',
@@ -459,13 +494,16 @@ class _RecipeScreenState extends ConsumerState<RecipeScreen> {
                 Text(
                   '${stored.recipe.dataVersion} · ${stored.recipe.engineVersion ?? context.tr('엔진 버전 미기록', 'Engine version not recorded')}',
                 ),
+                const SizedBox(height: 16),
                 for (final part in stored.parts)
-                  ListTile(
-                    title: Text(
-                      '${part.ingredientId}: ${part.relativeParts} ${context.tr('상대 비율', 'parts')}',
-                    ),
-                    subtitle: Text(
-                      '${context.tr('저장된 출처 참조', 'Saved source references')}: ${part.sourceRefs == '[]' ? context.tr('미기록', 'Not recorded') : part.sourceRefs}',
+                  Card(
+                    child: ListTile(
+                      title: Text(
+                        '${part.ingredientId}: ${part.relativeParts} ${context.tr('상대 비율', 'parts')}',
+                      ),
+                      subtitle: Text(
+                        '${context.tr('저장된 출처 참조', 'Saved source references')}: ${part.sourceRefs == '[]' ? context.tr('미기록', 'Not recorded') : part.sourceRefs}',
+                      ),
                     ),
                   ),
                 if (!editable)

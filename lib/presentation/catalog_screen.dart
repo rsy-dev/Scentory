@@ -5,66 +5,37 @@ import 'package:go_router/go_router.dart';
 import '../data/providers.dart';
 import '../domain/catalog.dart';
 import 'language.dart';
+import 'scentory_theme.dart';
 
 class Notice extends StatelessWidget {
-  const Notice({super.key});
+  const Notice({this.showDemoLabel = true, super.key});
+
+  final bool showDemoLabel;
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Text(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Divider(),
+      const SizedBox(height: 8),
+      if (showDemoLabel) ...[const DemoLabel(), const SizedBox(height: 4)],
+      Guidance(
         context.tr(
-          '가상 테스트 데이터 · 실제 향료 아님\n휴리스틱 탐색용이며 검증된 향 또는 안전성 예측이나 실제 제조 처방이 아닙니다. 농도, 용매, 피부, 개인차, 마스킹 및 상승효과를 반영하지 않습니다.',
-          'Fictional demo data · Not real ingredients\nHeuristic exploration only: not a validated scent or safety prediction, manufacturing formula or longevity estimate. Concentration, solvent, skin, personal perception, masking and synergy are not modeled.',
+          '휴리스틱 탐색용이며 검증된 향 또는 안전성 예측이나 실제 제조 처방이 아닙니다. 농도, 용매, 피부, 개인차, 마스킹 및 상승효과를 반영하지 않습니다.',
+          'Heuristic exploration only: not a validated scent or safety prediction, manufacturing formula or longevity estimate. Concentration, solvent, skin, personal perception, masking and synergy are not modeled.',
         ),
       ),
-    ),
+    ],
   );
 }
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+class DemoLabel extends StatelessWidget {
+  const DemoLabel({super.key});
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Scentory'),
-      actions: const [LanguageButton()],
-    ),
-    body: ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text(
-          context.tr(
-            '향을 탐색하는 작은 실험실',
-            'A little laboratory for scent exploration',
-          ),
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const Notice(),
-        TextButton.icon(
-          onPressed: () => context.go('/settings'),
-          icon: const Icon(Icons.settings),
-          label: Text(context.tr('설정 및 개인정보', 'Settings and privacy')),
-        ),
-        FilledButton(
-          onPressed: () => context.go('/catalog'),
-          child: Text(context.tr('도감 둘러보기', 'Browse catalog')),
-        ),
-        FilledButton.tonal(
-          onPressed: () => context.go('/blend'),
-          child: Text(context.tr('조향 실험실', 'Blending lab')),
-        ),
-        FilledButton.tonal(
-          onPressed: () => context.go('/recipes'),
-          child: Text(context.tr('내 레시피', 'My recipes')),
-        ),
-        Text(
-          context.tr(
-            '가상 샘플 3종. 레시피와 컬렉션을 기기에 저장할 수 있습니다. 저장하지 않은 배합은 앱 종료 시 사라집니다.',
-            'Three fictional samples. Save recipes and collections on this device. Unsaved blends are lost when the app closes.',
-          ),
-        ),
-      ],
+  Widget build(BuildContext context) => Guidance(
+    context.tr(
+      '가상 테스트 데이터 · 실제 향료 아님',
+      'Fictional demo data · Not real ingredients',
     ),
   );
 }
@@ -89,8 +60,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(context.tr('향료 도감', 'Ingredient catalog')),
+    appBar: ScreenBar(
+      scaler: MediaQuery.textScalerOf(context),
+      title: context.tr('향료 도감', 'Ingredient catalog'),
       leading: BackButton(onPressed: () => context.go('/')),
       actions: const [LanguageButton()],
     ),
@@ -110,21 +82,20 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   ..sort();
             final notes = catalog.ingredients.map((i) => i.note).toSet();
             return ListView(
-              padding: const EdgeInsets.all(16),
+              padding: screenPadding,
               children: [
-                const Notice(),
+                const DemoLabel(),
+                const SizedBox(height: 12),
                 TextField(
                   controller: searchController,
                   decoration: InputDecoration(
-                    labelText: context.tr(
-                      '이름 검색 (한국어 / English)',
-                      'Search names (한국어 / English)',
-                    ),
-                    border: const OutlineInputBorder(),
+                    labelText: context.tr('이름 검색', 'Search'),
+                    prefixIcon: const Icon(Icons.search),
                   ),
                   onChanged: (value) => setState(() => query = value),
                 ),
-                Text(context.tr('계열 필터', 'Family filter')),
+                const SizedBox(height: 16),
+                SectionTitle(context.tr('계열 필터', 'Family filter')),
                 Wrap(
                   spacing: 8,
                   children: [
@@ -142,7 +113,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ),
                   ],
                 ),
-                Text(context.tr('가상 노트 필터', 'Fictional note filter')),
+                const SizedBox(height: 8),
+                SectionTitle(context.tr('가상 노트 필터', 'Fictional note filter')),
                 Wrap(
                   spacing: 8,
                   children: [
@@ -176,7 +148,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 ),
                 Semantics(
                   liveRegion: true,
-                  child: Text(
+                  child: SectionTitle(
                     context.tr(
                       '${results.length}개 항목',
                       results.length == 1
@@ -185,6 +157,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 8),
                 if (results.isEmpty)
                   Text(
                     context.tr(
@@ -203,6 +176,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       onTap: () => context.go('/catalog/${i.id}'),
                     ),
                   ),
+                const SizedBox(height: 12),
+                const Notice(showDemoLabel: false),
               ],
             );
           },
@@ -274,8 +249,9 @@ class IngredientScreen extends ConsumerWidget {
   final String id;
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(
-      title: Text(context.tr('향료 기록', 'Ingredient record')),
+    appBar: ScreenBar(
+      scaler: MediaQuery.textScalerOf(context),
+      title: context.tr('향료 기록', 'Ingredient record'),
       leading: BackButton(
         onPressed: () {
           if (context.canPop()) {
@@ -304,7 +280,7 @@ class IngredientScreen extends ConsumerWidget {
             }
             final i = matches.single;
             return ListView(
-              padding: const EdgeInsets.all(24),
+              padding: screenPadding,
               children: [
                 Text(
                   context.tr(i.nameKo, i.nameEn),
@@ -312,6 +288,7 @@ class IngredientScreen extends ConsumerWidget {
                 ),
                 Text(context.tr(i.nameEn, i.nameKo)),
                 const Notice(),
+                const SizedBox(height: 16),
                 Text(
                   context.tr(
                     i.description,
