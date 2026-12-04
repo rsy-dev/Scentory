@@ -1,6 +1,6 @@
 # D19 — confirm clearing the current blend
 
-Status: **proposed; documentation only; implementation awaits plan review and merge**. This defines one bounded stage. Merging this plan does not complete D19 or authorize distribution. D16 remains blocked pending owner-provided physical hardware and an installable iOS build; no device QA is attempted or claimed here.
+Status: **implementation and automated validation complete**; see [D19_REPORT.md](D19_REPORT.md). The original documentation-only plan was reviewed and merged in PR #12 before implementation. This defines one bounded stage and does not authorize distribution. D16 remains blocked pending owner-provided physical hardware and an installable iOS build; no device QA is attempted or claimed here.
 
 ## Basis and choice
 
@@ -12,7 +12,7 @@ Add confirmation to this one destructive session action. This is a small, revers
 
 ## Scope and ordered acceptance criteria
 
-The following are future implementation criteria, not validation results from this planning change.
+The following are the accepted implementation criteria; evidence is recorded in the D19 report.
 
 | Order | Deliverable | Acceptance criteria |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Likely boundaries: `lib/presentation/blend_screen.dart` and the existing blend/r
 
 | Dependency / gate | State and required next step |
 | --- | --- |
-| D19 scope review | **Implementation blocked** until this plan is reviewed and merged; the next worker implements only the criteria above from the then-current main. Plan merge leaves the D19 checkbox open. |
+| D19 scope review | Resolved for implementation: PR #12 merged at `af3faca38de994eaeb684e66e0825b50bf16c49f`; the coordinator dispatched only the criteria above from that main. Implementation evidence is separate from plan approval. |
 | Existing D15/D17/D18 foundation | Available on the baseline: [D15 plan](D15_PLAN.md)/[report](D15_REPORT.md), [D17 plan](D17_PLAN.md)/[report](D17_REPORT.md), and D18 roadmap/PR evidence. Preserve existing local data, color and catalog-filter behavior. Recheck active work and PRs before implementation to avoid overlap. |
 | D16 physical-device acceptance | **Blocked** pending owner-provided hardware and installable iOS build. Physical offline/lifecycle, native traffic, backup/deletion and TalkBack/VoiceOver evidence remains NOT RUN for this stage. A future changed candidate needs its own applicable device evidence. |
 | Distribution gates | **Blocked** as recorded in STORE_READINESS: operator/legal policy and contacts/URLs; audience age bands/regions/category; fixture/repository licenses and branding; final IDs/accounts/signing; final artifact/privacy audit, metadata and submission evidence. D19 cannot close any of these gates. |
@@ -35,7 +35,7 @@ Likely boundaries: `lib/presentation/blend_screen.dart` and the existing blend/r
 
 No real fragrance data, fabricated citations/limits, validated scent/safety/manufacturing claims, policy declarations, credentials, signing or store submission are permitted. This plan carries forward existing release gates; it does not refresh or certify the historical policy review. Owner/device evidence is not needed to review the plan but remains required for the corresponding release work.
 
-## Planning validation and handoff
+## Original planning validation and handoff
 
 For this two-file documentation change: inspect the diff and baseline references, check local Markdown links, and run `git diff --check`. No application tests, builds or generated files are needed locally. The unchanged [Flutter CI workflow](../.github/workflows/flutter.yml) runs on documentation PRs; wait for its checks on the exact PR head and inspect review/merge readiness before handoff. CI does not approve the product plan or validate devices, legal wording or store eligibility.
 
