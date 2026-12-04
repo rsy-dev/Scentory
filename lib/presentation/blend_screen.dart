@@ -33,6 +33,35 @@ class BlendScreen extends ConsumerStatefulWidget {
 
 class _BlendScreenState extends ConsumerState<BlendScreen> {
   bool saving = false;
+  Future<void> confirmClear() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.tr('현재 배합을 비울까요?', 'Clear current blend?')),
+        content: Text(
+          context.tr(
+            '현재 배합의 재료와 비율을 모두 비웁니다. 저장된 레시피는 변경되지 않습니다.',
+            'This clears all ingredients and parts in the current blend. Saved recipes stay unchanged.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            autofocus: true,
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.tr('취소', 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.tr('비우기', 'Clear')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      ref.read(blendProvider.notifier).clear();
+    }
+  }
+
   Future<void> save(Catalog catalog, Map<String, double> parts) async {
     setState(() => saving = true);
     try {
@@ -175,7 +204,7 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
                   ),
                 if (parts.isNotEmpty)
                   TextButton(
-                    onPressed: draft.clear,
+                    onPressed: saving ? null : confirmClear,
                     child: Text(context.tr('배합 비우기', 'Clear blend')),
                   ),
                 ProfileView(catalog: catalog, profile: profile),
@@ -200,9 +229,14 @@ class PartsInput extends StatefulWidget {
   State<PartsInput> createState() => _PartsInputState();
 }
 
-class _PartsInputState extends State<PartsInput> {
+class _PartsInputState extends State<PartsInput>
+    with AutomaticKeepAliveClientMixin<PartsInput> {
   late final controller = TextEditingController(text: '${widget.value}');
   bool invalid = false;
+  // Opening the clear dialog removes field focus. Keep unsaved text alive even
+  // when scrolling to that action puts the ingredient outside the viewport.
+  @override
+  bool get wantKeepAlive => true;
   @override
   void didUpdateWidget(PartsInput oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -220,28 +254,31 @@ class _PartsInputState extends State<PartsInput> {
   }
 
   @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    decoration: InputDecoration(
-      labelText: '${widget.name} · ${context.tr('상대 비율', 'Relative parts')}',
-      border: const OutlineInputBorder(),
-      errorText: invalid
-          ? context.tr(
-              '0–100의 유한한 숫자를 입력하세요. 마지막 유효 값으로 분석합니다.',
-              'Enter a finite number from 0–100. Analysis uses the last valid value.',
-            )
-          : null,
-    ),
-    onChanged: (text) {
-      final value = double.tryParse(text);
-      setState(
-        () => invalid =
-            value == null || !value.isFinite || value < 0 || value > 100,
-      );
-      if (!invalid) widget.onChanged(value!);
-    },
-  );
+  Widget build(BuildContext context) {
+    super.build(context);
+    return TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: InputDecoration(
+        labelText: '${widget.name} · ${context.tr('상대 비율', 'Relative parts')}',
+        border: const OutlineInputBorder(),
+        errorText: invalid
+            ? context.tr(
+                '0–100의 유한한 숫자를 입력하세요. 마지막 유효 값으로 분석합니다.',
+                'Enter a finite number from 0–100. Analysis uses the last valid value.',
+              )
+            : null,
+      ),
+      onChanged: (text) {
+        final value = double.tryParse(text);
+        setState(
+          () => invalid =
+              value == null || !value.isFinite || value < 0 || value > 100,
+        );
+        if (!invalid) widget.onChanged(value!);
+      },
+    );
+  }
 }
 
 class ProfileView extends StatelessWidget {
