@@ -1,6 +1,6 @@
 # D20 — ingredient breakdown of fictional note shares
 
-Status: **planning only; implementation not started**. This defines exactly one next stage after D19; merging this plan does not mark D20 implemented or authorize distribution. D16 remains blocked on owner-provided physical devices and an installable iOS build.
+Status: **plan implemented; local automated evidence in [D20_REPORT.md](D20_REPORT.md)**. The original planning criteria and gates below are retained for review. This defined exactly one stage after D19; the planning merge alone did not establish implementation acceptance, and neither plan nor implementation authorizes distribution. D16 remains blocked on owner-provided physical devices and an installable iOS build.
 
 ## Basis and choice
 
