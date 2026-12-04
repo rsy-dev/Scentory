@@ -287,13 +287,19 @@ class ProfileView extends StatelessWidget {
   final ScentProfile profile;
   @override
   Widget build(BuildContext context) {
-    final notes = <String, double>{};
-    for (final entry in profile.blend.entries) {
-      final note = catalog.ingredients
-          .singleWhere((i) => i.id == entry.key)
-          .note;
-      notes.update(note, (v) => v + entry.value, ifAbsent: () => entry.value);
+    final groups = <String, List<Ingredient>>{};
+    final ingredients =
+        catalog.ingredients
+            .where((i) => (profile.blend[i.id] ?? 0) > 0)
+            .toList()
+          ..sort((a, b) => a.id.compareTo(b.id));
+    for (final ingredient in ingredients) {
+      groups.putIfAbsent(ingredient.note, () => []).add(ingredient);
     }
+    const primaryNotes = ['top', 'middle', 'base'];
+    final otherNotes =
+        groups.keys.where((n) => !primaryNotes.contains(n)).toList()..sort();
+    final notes = [...primaryNotes.where(groups.containsKey), ...otherNotes];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -336,8 +342,42 @@ class ProfileView extends StatelessWidget {
               'Blend shares by fictional note · Not a time prediction',
             ),
           ),
-          for (final entry in notes.entries)
-            ProfileBar(label: context.label(entry.key), value: entry.value),
+          Text(
+            context.tr(
+              '향료별 전체 배합 비율입니다. 반올림으로 표시된 비율의 합계가 다를 수 있습니다.',
+              'Ingredient shares are of the whole blend. Displayed shares may not add up exactly due to rounding.',
+            ),
+          ),
+          for (final note in notes)
+            Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ProfileBar(
+                    label: context.label(note),
+                    value: groups[note]!.fold<double>(
+                      0,
+                      (total, i) => total + profile.blend[i.id]!,
+                    ),
+                  ),
+                  for (final ingredient in groups[note]!)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 16,
+                        bottom: 8,
+                      ),
+                      child: Text(
+                        key: ValueKey('note-ingredient-${ingredient.id}'),
+                        '${context.tr(ingredient.nameKo, ingredient.nameEn)}: '
+                        '${(profile.blend[ingredient.id]! * 100).toStringAsFixed(1)}% '
+                        '${context.tr('· 전체 배합 비율', '· Whole-blend share')}',
+                      ),
+                    ),
+                ],
+              ),
+            ),
         ],
         Text(
           context.tr(
