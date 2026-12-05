@@ -148,10 +148,18 @@ class _RecipeMetadataDialogState extends State<RecipeMetadataDialog> {
                     ),
                 ],
               ),
-              if (!colorChange.present &&
-                  widget.bottleColor != null &&
+              if (widget.bottleColor != null &&
                   !BottleColor.values.any((c) => c.name == widget.bottleColor))
                 BottleColorLabel(token: widget.bottleColor),
+              if (widget.bottleColor != null &&
+                  colorChange.present &&
+                  colorChange.value != widget.bottleColor)
+                Text(
+                  context.tr(
+                    '저장된 병 색상: ${bottleColorName(context, widget.bottleColor)}',
+                    'Saved bottle color: ${bottleColorName(context, widget.bottleColor)}',
+                  ),
+                ),
             ],
           ],
         ),
@@ -507,7 +515,7 @@ class _RecipeScreenState extends ConsumerState<RecipeScreen> {
                     ),
                   ),
                 if (!editable)
-                  Text(
+                  Guidance(
                     context.tr(
                       '카탈로그가 다르거나 사용할 수 없어 원본을 읽기 전용으로 보존합니다.',
                       'Catalog differs or is unavailable; the original is preserved read-only.',

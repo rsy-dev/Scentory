@@ -120,15 +120,27 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
             return ListView(
               padding: screenPadding,
               children: [
-                const DemoLabel(),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed:
-                      saving || parts.isEmpty || !parts.values.any((v) => v > 0)
-                      ? null
-                      : () => save(catalog, Map.of(parts)),
-                  icon: const Icon(Icons.save_outlined),
-                  label: Text(context.tr('레시피 저장', 'Save recipe')),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      widget.stored == null
+                          ? context.tr('새 배합', 'New blend')
+                          : context.tr('레시피 편집', 'Edit recipe'),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    FilledButton.icon(
+                      onPressed:
+                          saving ||
+                              parts.isEmpty ||
+                              !parts.values.any((v) => v > 0)
+                          ? null
+                          : () => save(catalog, Map.of(parts)),
+                      icon: const Icon(Icons.save_outlined),
+                      label: Text(context.tr('레시피 저장', 'Save recipe')),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 Guidance(
@@ -138,20 +150,21 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (parts.length < catalog.ingredients.length)
-                  SectionTitle(context.tr('향료 추가', 'Add ingredients')),
+                SectionTitle(context.tr('향료 추가', 'Add ingredients')),
                 Wrap(
                   spacing: 8,
                   runSpacing: 4,
                   children: [
-                    for (final i in catalog.ingredients.where(
-                      (i) => !parts.containsKey(i.id),
+                    for (final ingredient in catalog.ingredients.where(
+                      (ingredient) => !parts.containsKey(ingredient.id),
                     ))
                       OutlinedButton.icon(
-                        key: ValueKey('add-${i.id}'),
-                        onPressed: () => draft.set(i.id, 1),
-                        icon: const Icon(Icons.add),
-                        label: Text(context.tr(i.nameKo, i.nameEn)),
+                        key: ValueKey('add-${ingredient.id}'),
+                        onPressed: () => draft.set(ingredient.id, 1),
+                        icon: const Icon(Icons.add_rounded),
+                        label: Text(
+                          context.tr(ingredient.nameKo, ingredient.nameEn),
+                        ),
                       ),
                   ],
                 ),
@@ -217,14 +230,13 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
                     onPressed: saving ? null : confirmClear,
                     child: Text(context.tr('배합 비우기', 'Clear blend')),
                   ),
-                const Notice(showDemoLabel: false),
-                const SizedBox(height: 16),
                 Card(
                   child: Padding(
                     padding: panelPadding,
                     child: ProfileView(catalog: catalog, profile: profile),
                   ),
                 ),
+                const Notice(showDemoLabel: false),
               ],
             );
           },
