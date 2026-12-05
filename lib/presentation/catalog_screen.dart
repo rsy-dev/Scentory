@@ -90,12 +90,20 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     TextField(
+                      key: const ValueKey('catalog-search'),
                       controller: searchController,
                       decoration: InputDecoration(
                         labelText: context.tr('이름 검색', 'Search'),
                         prefixIcon: const Icon(Icons.search),
                       ),
                       onChanged: (value) => setState(() => query = value),
+                    ),
+                    const SizedBox(height: 12),
+                    Guidance(
+                      context.tr(
+                        '안전성 예측이 아닙니다. 가상 향 프로필은 검증된 향이나 실제 제조 처방이 아닙니다.',
+                        'Not a safety prediction. Fictional scent profiles are not validated scents or manufacturing formulas.',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     SectionTitle(context.tr('계열 필터', 'Family filter')),
