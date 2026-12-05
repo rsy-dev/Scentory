@@ -187,7 +187,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ),
                       title: Text(context.tr(i.nameKo, i.nameEn)),
                       subtitle: Text(
-                        '${context.tr(i.nameEn, i.nameKo)}\n${i.familyWeights.keys.map(context.label).join(' · ')} · ${context.label(i.note)}',
+                        '${context.tr(i.nameEn, i.nameKo)}\n${i.familyWeights.keys.map(context.label).join(' · ')} · ${context.label(i.note)}\n${context.tr('안전성 예측 아님', 'Not a safety prediction')}',
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.go('/catalog/${i.id}'),

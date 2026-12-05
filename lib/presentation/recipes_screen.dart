@@ -148,10 +148,18 @@ class _RecipeMetadataDialogState extends State<RecipeMetadataDialog> {
                     ),
                 ],
               ),
-              if (!colorChange.present &&
-                  widget.bottleColor != null &&
+              if (widget.bottleColor != null &&
                   !BottleColor.values.any((c) => c.name == widget.bottleColor))
                 BottleColorLabel(token: widget.bottleColor),
+              if (widget.bottleColor != null &&
+                  colorChange.present &&
+                  colorChange.value != widget.bottleColor)
+                Text(
+                  context.tr(
+                    '저장된 병 색상: ${bottleColorName(context, widget.bottleColor)}',
+                    'Saved bottle color: ${bottleColorName(context, widget.bottleColor)}',
+                  ),
+                ),
             ],
           ],
         ),
@@ -212,15 +220,16 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       leading: BackButton(onPressed: () => context.go('/')),
       actions: const [LanguageButton()],
     ),
-    bottomNavigationBar: const ScentoryNavigation(selected: 2),
     body: ListView(
       padding: screenPadding,
       children: [
-        Text(
-          context.tr('내 배합', 'My blends'),
-          style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w700),
+        Guidance(
+          context.tr(
+            '기기에만 저장 · 휴리스틱 탐색용',
+            'Saved on this device · Heuristic exploration',
+          ),
         ),
+        const SizedBox(height: 12),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: OutlinedButton.icon(
@@ -459,7 +468,6 @@ class _RecipeScreenState extends ConsumerState<RecipeScreen> {
       title: context.tr('저장된 레시피', 'Saved recipe'),
       actions: const [LanguageButton()],
     ),
-    bottomNavigationBar: const ScentoryNavigation(selected: 2),
     body: ref
         .watch(storedRecipeProvider(id))
         .when(
@@ -507,7 +515,7 @@ class _RecipeScreenState extends ConsumerState<RecipeScreen> {
                     ),
                   ),
                 if (!editable)
-                  Text(
+                  Guidance(
                     context.tr(
                       '카탈로그가 다르거나 사용할 수 없어 원본을 읽기 전용으로 보존합니다.',
                       'Catalog differs or is unavailable; the original is preserved read-only.',

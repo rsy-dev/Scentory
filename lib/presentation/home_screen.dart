@@ -24,7 +24,6 @@ class HomeScreen extends StatelessWidget {
           const LanguageButton(),
         ],
       ),
-      bottomNavigationBar: const ScentoryNavigation(selected: 0),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
@@ -118,6 +117,12 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           const Notice(),
+          Guidance(
+            context.tr(
+              '가상 샘플 3종. 레시피와 컬렉션을 기기에 저장할 수 있습니다. 저장하지 않은 배합은 앱 종료 시 사라집니다.',
+              'Three fictional samples. Save recipes and collections on this device. Unsaved blends are lost when the app closes.',
+            ),
+          ),
         ],
       ),
     );
