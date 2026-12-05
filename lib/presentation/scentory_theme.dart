@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'language.dart';
 
 const screenPadding = EdgeInsets.fromLTRB(20, 12, 20, 28);
 const panelPadding = EdgeInsets.all(16);
@@ -7,17 +10,17 @@ ThemeData scentoryTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final colors =
       ColorScheme.fromSeed(
-        seedColor: const Color(0xFF926133),
+        seedColor: const Color(0xFF718650),
         brightness: brightness,
       ).copyWith(
-        surface: dark ? const Color(0xFF1C1815) : const Color(0xFFF9F5ED),
-        onSurface: dark ? const Color(0xFFF5E9DB) : const Color(0xFF292019),
+        surface: dark ? const Color(0xFF1D211D) : const Color(0xFFF5F1E8),
+        onSurface: dark ? const Color(0xFFF0F0E8) : const Color(0xFF27302B),
         onSurfaceVariant: dark
             ? const Color(0xFFDAC6B1)
-            : const Color(0xFF645346),
+            : const Color(0xFF62695F),
         surfaceContainerLow: dark
             ? const Color(0xFF271F19)
-            : const Color(0xFFFFFCF6),
+            : const Color(0xFFFFFDF7),
         outlineVariant: dark
             ? const Color(0xFF584A3E)
             : const Color(0xFFDFD2C3),
@@ -29,6 +32,10 @@ ThemeData scentoryTheme(Brightness brightness) {
   );
   return base.copyWith(
     scaffoldBackgroundColor: colors.surface,
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: const Color(0xFFC7D3B0),
+      foregroundColor: const Color(0xFF27302B),
+    ),
     textTheme: base.textTheme.copyWith(
       headlineMedium: base.textTheme.headlineMedium?.copyWith(
         fontWeight: FontWeight.w600,
@@ -163,4 +170,34 @@ class Guidance extends StatelessWidget {
       ),
     );
   }
+}
+
+class ScentoryNavigation extends StatelessWidget {
+  const ScentoryNavigation({required this.selected, super.key});
+  final int selected;
+  @override
+  Widget build(BuildContext context) => NavigationBar(
+    selectedIndex: selected,
+    onDestinationSelected: (index) => context.go(switch (index) {
+      0 => '/',
+      1 => '/catalog',
+      _ => '/recipes',
+    }),
+    destinations: [
+      NavigationDestination(
+        icon: const Icon(Icons.home_outlined),
+        selectedIcon: const Icon(Icons.home_rounded),
+        label: context.tr('홈', 'Home'),
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.search_rounded),
+        label: context.tr('향료', 'Explore'),
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.bookmark_border_rounded),
+        selectedIcon: const Icon(Icons.bookmark_rounded),
+        label: context.tr('내 배합', 'My blends'),
+      ),
+    ],
+  );
 }

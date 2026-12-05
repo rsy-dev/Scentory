@@ -1,9 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import 'catalog_screen.dart';
 import 'language.dart';
 import 'scentory_theme.dart';
 
@@ -12,180 +9,222 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       appBar: ScreenBar(
         scaler: MediaQuery.textScalerOf(context),
-        title: 'Scentory',
-        titleStyle: const TextStyle(
-          fontFamily: 'Georgia',
-          fontSize: 25,
-          fontWeight: FontWeight.w600,
-        ),
-        actions: const [LanguageButton()],
+        title: 'scentory.',
+        titleStyle: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
+        actions: [
+          IconButton(
+            tooltip: context.tr('설정', 'Settings'),
+            onPressed: () => context.go('/settings'),
+            icon: const Icon(Icons.tune_rounded),
+          ),
+          const LanguageButton(),
+        ],
       ),
-      body: SafeArea(
-        top: false,
-        child: ListView(
-          padding: screenPadding,
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: const Color(0xFF38271E),
-                borderRadius: BorderRadius.circular(20),
+      bottomNavigationBar: const ScentoryNavigation(selected: 0),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              context.tr('잠깐, 향을\n섞어볼까요?', 'A quiet moment\nto blend a scent.'),
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                height: 1.12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -1,
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(22),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const ExcludeSemantics(
-                      child: CustomPaint(
-                        size: Size.fromHeight(120),
-                        painter: _BottleIllustration(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        context.tr(
-                          '향을 탐색하는 작은 실험실',
-                          'A little lab to explore scent',
-                        ),
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          color: const Color(0xFFFFF0DC),
-                          height: 1.16,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFEBC295),
-                        foregroundColor: const Color(0xFF302018),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                      ),
-                      onPressed: () => context.go('/blend'),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(context.tr('조향 실험실', 'Blending lab')),
-                          ),
-                          const SizedBox(width: 8),
-                          const Icon(Icons.arrow_forward, size: 20),
-                        ],
-                      ),
-                    ),
-                  ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            context.tr('천천히 골라도 괜찮아요.', 'Take your time exploring.'),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          const _QuietBloom(),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: () => context.go('/blend'),
+            icon: const Icon(Icons.add_rounded),
+            label: Text(context.tr('새 배합', 'New blend')),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              textStyle: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _QuickAction(
+                  icon: Icons.spa_outlined,
+                  title: context.tr('향료 둘러보기', 'Explore ingredients'),
+                  subtitle: context.tr('계열별로 찾기', 'Browse by family'),
+                  color: const Color(0xFFE4EAD9),
+                  onTap: () => context.go('/catalog'),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Card(
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.menu_book_outlined),
-                    title: Text(context.tr('도감 둘러보기', 'Browse catalog')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go('/catalog'),
-                  ),
-                  const Divider(height: 1, indent: 16, endIndent: 16),
-                  ListTile(
-                    leading: const Icon(Icons.bookmarks_outlined),
-                    title: Text(context.tr('내 레시피', 'My recipes')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go('/recipes'),
-                  ),
-                ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: _QuickAction(
+                  icon: Icons.bookmark_border_rounded,
+                  title: context.tr('내 배합', 'My blends'),
+                  subtitle: context.tr('저장한 조합', 'Saved recipes'),
+                  color: const Color(0xFFE8DFE9),
+                  onTap: () => context.go('/recipes'),
+                ),
               ),
-            ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: () => context.go('/settings'),
-                icon: const Icon(Icons.settings_outlined, size: 18),
-                label: Text(context.tr('설정 및 개인정보', 'Settings and privacy')),
-              ),
-            ),
-            const Notice(),
-            const SizedBox(height: 8),
-            Guidance(
-              context.tr(
-                '가상 샘플 3종. 레시피와 컬렉션을 기기에 저장할 수 있습니다. 저장하지 않은 배합은 앱 종료 시 사라집니다.',
-                'Three fictional samples. Save recipes and collections on this device. Unsaved blends are lost when the app closes.',
-              ),
-            ),
-          ],
-        ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          const Notice(),
+        ],
       ),
     );
   }
 }
 
-class _BottleIllustration extends CustomPainter {
-  const _BottleIllustration();
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title, subtitle;
+  final Color color;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Card(
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: color,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
+              child: Icon(icon, size: 20),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
 
+class _QuietBloom extends StatelessWidget {
+  const _QuietBloom();
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final art = SizedBox(
+      height: 190,
+      child: Center(
+        child: ExcludeSemantics(
+          child: CustomPaint(
+            size: const Size(170, 170),
+            painter: _BloomPainter(),
+          ),
+        ),
+      ),
+    );
+    return Semantics(
+      image: true,
+      label: context.tr(
+        '향 탐색을 나타내는 장식 그래픽',
+        'Decorative illustration for scent exploration',
+      ),
+      child: reduceMotion
+          ? art
+          : TweenAnimationBuilder<double>(
+              tween: Tween(begin: .99, end: 1.01),
+              duration: const Duration(seconds: 7),
+              curve: Curves.easeInOut,
+              onEnd: () {},
+              builder: (context, scale, child) =>
+                  Transform.scale(scale: scale, child: child),
+              child: art,
+            ),
+    );
+  }
+}
+
+class _BloomPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final scale = math.min(size.width / 214, size.height / 120);
-    canvas.save();
-    canvas.translate(size.width / 2, size.height / 2);
-    canvas.scale(scale);
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = const Color(0xFF976E51);
-
-    for (final angle in [-0.28, 0.28]) {
+    final c = Offset(size.width / 2, size.height / 2);
+    canvas.drawCircle(
+      c,
+      82,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = Colors.white.withValues(alpha: .9),
+    );
+    canvas.drawCircle(
+      c,
+      64,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = Colors.white.withValues(alpha: .7),
+    );
+    for (var i = 0; i < 8; i++) {
       canvas.save();
-      canvas.rotate(angle);
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(i * 3.14159265 / 4);
       canvas.drawOval(
-        Rect.fromCenter(center: Offset.zero, width: 210, height: 65),
-        line,
+        const Rect.fromLTRB(-15, -70, 15, 18),
+        Paint()
+          ..color = i.isEven
+              ? const Color(0xFFBECCA8)
+              : const Color(0xFFDDB39C),
       );
       canvas.restore();
     }
-    final bottle = RRect.fromRectAndRadius(
-      const Rect.fromLTRB(-34, -25, 34, 53),
-      const Radius.circular(13),
+    canvas.drawCircle(c, 23, Paint()..color = const Color(0xFFF7F2E8));
+    canvas.drawCircle(
+      c,
+      23,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = const Color(0xFF77816D),
     );
-    canvas.drawRRect(bottle, Paint()..color = const Color(0xFF38271E));
-    line.color = const Color(0xFFEBC295);
-    canvas.drawRRect(bottle, line);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTRB(-17, -49, 17, -25),
-        const Radius.circular(4),
-      ),
-      line,
-    );
-    canvas.drawLine(const Offset(-12, -42), const Offset(12, -42), line);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTRB(-22, -6, 22, 33),
-        const Radius.circular(3),
-      ),
-      line,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, 3)
-        ..quadraticBezierTo(16, 21, 0, 24)
-        ..quadraticBezierTo(-16, 21, 0, 3)
-        ..close(),
-      line,
-    );
-    line.style = PaintingStyle.fill;
-    canvas.drawCircle(const Offset(-79, 30), 2.5, line);
-    canvas.drawCircle(const Offset(79, -30), 2.5, line);
-    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_BottleIllustration oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

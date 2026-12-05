@@ -212,16 +212,15 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       leading: BackButton(onPressed: () => context.go('/')),
       actions: const [LanguageButton()],
     ),
+    bottomNavigationBar: const ScentoryNavigation(selected: 2),
     body: ListView(
       padding: screenPadding,
       children: [
-        Guidance(
-          context.tr(
-            '기기에만 저장 · 휴리스틱 탐색용',
-            'Saved on this device · Heuristic exploration',
-          ),
+        Text(
+          context.tr('내 배합', 'My blends'),
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 12),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: OutlinedButton.icon(
@@ -460,6 +459,7 @@ class _RecipeScreenState extends ConsumerState<RecipeScreen> {
       title: context.tr('저장된 레시피', 'Saved recipe'),
       actions: const [LanguageButton()],
     ),
+    bottomNavigationBar: const ScentoryNavigation(selected: 2),
     body: ref
         .watch(storedRecipeProvider(id))
         .when(

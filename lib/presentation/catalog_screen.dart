@@ -66,6 +66,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       leading: BackButton(onPressed: () => context.go('/')),
       actions: const [LanguageButton()],
     ),
+    bottomNavigationBar: const ScentoryNavigation(selected: 1),
     body: ref
         .watch(catalogProvider)
         .when(
@@ -84,8 +85,6 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             return ListView(
               padding: screenPadding,
               children: [
-                const DemoLabel(),
-                const SizedBox(height: 12),
                 TextField(
                   controller: searchController,
                   decoration: InputDecoration(
@@ -94,10 +93,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   ),
                   onChanged: (value) => setState(() => query = value),
                 ),
-                const SizedBox(height: 16),
-                SectionTitle(context.tr('계열 필터', 'Family filter')),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 4,
                   children: [
                     ChoiceChip(
                       label: Text(context.tr('모든 계열', 'All families')),
@@ -113,25 +111,24 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                SectionTitle(context.tr('가상 노트 필터', 'Fictional note filter')),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: Text(context.tr('모든 노트', 'All notes')),
-                      selected: note == null,
-                      onSelected: (_) => setState(() => note = null),
-                    ),
-                    for (final value in notes)
+                if (notes.length > 1)
+                  Wrap(
+                    spacing: 8,
+                    children: [
                       ChoiceChip(
-                        label: Text(context.label(value)),
-                        selected: note == value,
-                        onSelected: (selected) =>
-                            setState(() => note = selected ? value : null),
+                        label: Text(context.tr('모든 노트', 'All notes')),
+                        selected: note == null,
+                        onSelected: (_) => setState(() => note = null),
                       ),
-                  ],
-                ),
+                      for (final value in notes)
+                        ChoiceChip(
+                          label: Text(context.label(value)),
+                          selected: note == value,
+                          onSelected: (selected) =>
+                              setState(() => note = selected ? value : null),
+                        ),
+                    ],
+                  ),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: TextButton(
@@ -168,6 +165,22 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 for (final i in results)
                   Card(
                     child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: _familyColor(
+                          i.familyWeights.keys.isEmpty
+                              ? null
+                              : i.familyWeights.keys.first,
+                        ),
+                        child: Icon(
+                          _familyIcon(
+                            i.familyWeights.keys.isEmpty
+                                ? null
+                                : i.familyWeights.keys.first,
+                          ),
+                          color: Theme.of(context).colorScheme.onSurface,
+                          size: 20,
+                        ),
+                      ),
                       title: Text(context.tr(i.nameKo, i.nameEn)),
                       subtitle: Text(
                         '${context.tr(i.nameEn, i.nameKo)}\n${i.familyWeights.keys.map(context.label).join(' · ')} · ${context.label(i.note)}',
@@ -184,6 +197,20 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         ),
   );
 }
+
+Color _familyColor(String? family) => switch (family) {
+  '시트러스' => const Color(0xFFF2E3B1),
+  '플로럴' => const Color(0xFFE8DDEA),
+  '우디' => const Color(0xFFDCE4D1),
+  _ => const Color(0xFFE4E9DF),
+};
+
+IconData _familyIcon(String? family) => switch (family) {
+  '시트러스' => Icons.wb_sunny_outlined,
+  '플로럴' => Icons.local_florist_outlined,
+  '우디' => Icons.park_outlined,
+  _ => Icons.spa_outlined,
+};
 
 class CatalogError extends StatelessWidget {
   const CatalogError({required this.onRetry, super.key});

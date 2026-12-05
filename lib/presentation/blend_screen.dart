@@ -107,6 +107,7 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
       leading: BackButton(onPressed: () => context.go('/')),
       actions: const [LanguageButton()],
     ),
+    bottomNavigationBar: const ScentoryNavigation(selected: 2),
     body: ref
         .watch(catalogProvider)
         .when(
@@ -120,40 +121,55 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
             return ListView(
               padding: screenPadding,
               children: [
-                const DemoLabel(),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed:
-                      saving || parts.isEmpty || !parts.values.any((v) => v > 0)
-                      ? null
-                      : () => save(catalog, Map.of(parts)),
-                  icon: const Icon(Icons.save_outlined),
-                  label: Text(context.tr('레시피 저장', 'Save recipe')),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        context.tr('새 배합', 'New blend'),
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    FilledButton.icon(
+                      onPressed:
+                          saving ||
+                              parts.isEmpty ||
+                              !parts.values.any((v) => v > 0)
+                          ? null
+                          : () => save(catalog, Map.of(parts)),
+                      icon: const Icon(Icons.save_outlined),
+                      label: Text(context.tr('레시피 저장', 'Save recipe')),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 12),
                 const SizedBox(height: 8),
                 Guidance(
                   context.tr(
-                    '저장 버튼으로 기기에 보관하세요. 마지막 유효 입력값을 저장합니다.\n상대 비율 0–100; 농도나 제조량이 아닙니다. 합계는 자동으로 100%로 표시됩니다.',
-                    'Use Save to keep this blend on your device. Saves the last valid input values.\nRelative parts 0–100; not concentrations or manufacturing amounts. Shares are automatically normalized to 100%.',
+                    '상대 비율은 농도나 제조량이 아닙니다. 합계는 자동으로 100%로 정규화됩니다.',
+                    'Relative parts are not concentrations or manufacturing amounts. Shares are normalized to 100%.',
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (parts.length < catalog.ingredients.length)
-                  SectionTitle(context.tr('향료 추가', 'Add ingredients')),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final i in catalog.ingredients.where(
-                      (i) => !parts.containsKey(i.id),
-                    ))
-                      OutlinedButton.icon(
-                        key: ValueKey('add-${i.id}'),
-                        onPressed: () => draft.set(i.id, 1),
-                        icon: const Icon(Icons.add),
-                        label: Text(context.tr(i.nameKo, i.nameEn)),
-                      ),
-                  ],
+                Card(
+                  child: ExpansionTile(
+                    leading: const Icon(Icons.add_circle_outline_rounded),
+                    title: Text(context.tr('향료 추가', 'Add ingredients')),
+                    children: [
+                      for (final i in catalog.ingredients.where(
+                        (i) => !parts.containsKey(i.id),
+                      ))
+                        ListTile(
+                          key: ValueKey('add-${i.id}'),
+                          title: Text(context.tr(i.nameKo, i.nameEn)),
+                          subtitle: Text(
+                            '${i.familyWeights.keys.map(context.label).join(' · ')} · ${context.label(i.note)}',
+                          ),
+                          trailing: const Icon(Icons.add_rounded),
+                          onTap: () => draft.set(i.id, 1),
+                        ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
                 for (final i in catalog.ingredients.where(
@@ -217,14 +233,13 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
                     onPressed: saving ? null : confirmClear,
                     child: Text(context.tr('배합 비우기', 'Clear blend')),
                   ),
-                const Notice(showDemoLabel: false),
-                const SizedBox(height: 16),
                 Card(
                   child: Padding(
                     padding: panelPadding,
                     child: ProfileView(catalog: catalog, profile: profile),
                   ),
                 ),
+                const Notice(showDemoLabel: false),
               ],
             );
           },
