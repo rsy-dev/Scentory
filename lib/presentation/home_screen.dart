@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'catalog_screen.dart' show Notice;
 import 'language.dart';
 import 'scentory_theme.dart';
 
