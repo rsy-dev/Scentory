@@ -333,7 +333,7 @@ class ProfileView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          context.tr('휴리스틱 프로필 · 가상 데이터', 'Heuristic profile · Fictional data'),
+          context.tr('휴리스틱 프로필 · 참고용', 'Heuristic profile · Exploratory'),
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 8),
@@ -370,8 +370,8 @@ class ProfileView extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             context.tr(
-              '가상 노트별 배합 비율 · 시간 변화 예측 아님',
-              'Blend shares by fictional note · Not a time prediction',
+              '노트별 배합 비율 · 시간 변화 예측 아님',
+              'Blend shares by note · Not a time prediction',
             ),
           ),
           Text(

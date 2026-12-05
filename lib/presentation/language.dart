@@ -28,6 +28,12 @@ extension Translations on BuildContext {
         value,
     const {
           'fictional': 'Fictional',
+          '아로마틱': 'Aromatic',
+          '스파이시': 'Spicy',
+          '레진': 'Resin',
+          '구르망': 'Gourmand',
+          '프루티': 'Fruity',
+          '그린': 'Green',
           'unverified': 'Unverified',
           '시트러스': 'Citrus',
           '플로럴': 'Floral',
