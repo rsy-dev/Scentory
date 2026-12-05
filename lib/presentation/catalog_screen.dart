@@ -116,23 +116,23 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 const SizedBox(height: 8),
                 SectionTitle(context.tr('가상 노트 필터', 'Fictional note filter')),
                 Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    ChoiceChip(
+                      label: Text(context.tr('모든 노트', 'All notes')),
+                      selected: note == null,
+                      onSelected: (_) => setState(() => note = null),
+                    ),
+                    for (final value in notes)
                       ChoiceChip(
-                        label: Text(context.tr('모든 노트', 'All notes')),
-                        selected: note == null,
-                        onSelected: (_) => setState(() => note = null),
+                        label: Text(context.label(value)),
+                        selected: note == value,
+                        onSelected: (selected) =>
+                            setState(() => note = selected ? value : null),
                       ),
-                      for (final value in notes)
-                        ChoiceChip(
-                          label: Text(context.label(value)),
-                          selected: note == value,
-                          onSelected: (selected) =>
-                              setState(() => note = selected ? value : null),
-                        ),
-                    ],
-                  ),
+                  ],
+                ),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: TextButton(
