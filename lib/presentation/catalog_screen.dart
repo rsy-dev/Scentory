@@ -190,7 +190,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                                 ? null
                                 : i.familyWeights.keys.first,
                           ),
-                          color: Theme.of(context).colorScheme.onSurface,
+                          // Family badges keep their pale fill in both themes.
+                          color: const Color(0xFF27302B),
                           size: 20,
                         ),
                       ),
