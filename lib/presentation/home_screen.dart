@@ -27,26 +27,39 @@ class HomeScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              context.tr('잠깐, 향을\n섞어볼까요?', 'A quiet moment\nto blend a scent.'),
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                height: 1.12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -1,
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        context.tr(
+                          '잠깐, 향을\n섞어볼까요?',
+                          'A quiet moment\nto blend a scent.',
+                        ),
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(
+                              height: 1.12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      context.tr('천천히 골라도 괜찮아요.', 'Take your time exploring.'),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              if (MediaQuery.textScalerOf(context).scale(16) <= 24) ...[
+                const SizedBox(width: 12),
+                const SizedBox(width: 80, height: 100, child: _QuietBloom()),
+              ],
+            ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            context.tr('천천히 골라도 괜찮아요.', 'Take your time exploring.'),
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 12),
-          const _QuietBloom(),
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: () => context.go('/blend'),
@@ -92,30 +105,6 @@ class HomeScreen extends StatelessWidget {
               label: Text(context.tr('설정 및 개인정보', 'Settings and privacy')),
             ),
           ),
-          Row(
-            children: [
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.spa_outlined,
-                  title: context.tr('향료 둘러보기', 'Explore ingredients'),
-                  subtitle: context.tr('계열별로 찾기', 'Browse by family'),
-                  color: const Color(0xFFE4EAD9),
-                  onTap: () => context.go('/catalog'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.bookmark_border_rounded,
-                  title: context.tr('내 배합', 'My blends'),
-                  subtitle: context.tr('저장한 조합', 'Saved recipes'),
-                  color: const Color(0xFFE8DFE9),
-                  onTap: () => context.go('/recipes'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
           const Notice(),
           Guidance(
             context.tr(
@@ -129,55 +118,6 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String title, subtitle;
-  final Color color;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Card(
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: color,
-              foregroundColor: Theme.of(context).colorScheme.onSurface,
-              child: Icon(icon, size: 20),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                    ),
-                  ),
-                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
 class _QuietBloom extends StatelessWidget {
   const _QuietBloom();
   @override
@@ -187,9 +127,11 @@ class _QuietBloom extends StatelessWidget {
       height: 190,
       child: Center(
         child: ExcludeSemantics(
-          child: CustomPaint(
-            size: const Size(170, 170),
-            painter: _BloomPainter(),
+          child: FittedBox(
+            child: CustomPaint(
+              size: const Size(170, 170),
+              painter: _BloomPainter(),
+            ),
           ),
         ),
       ),

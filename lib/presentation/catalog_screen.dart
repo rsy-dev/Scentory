@@ -85,67 +85,76 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             return ListView(
               padding: screenPadding,
               children: [
-                TextField(
-                  controller: searchController,
-                  decoration: InputDecoration(
-                    labelText: context.tr('이름 검색', 'Search'),
-                    prefixIcon: const Icon(Icons.search),
-                  ),
-                  onChanged: (value) => setState(() => query = value),
-                ),
-                const SizedBox(height: 12),
-                SectionTitle(context.tr('계열 필터', 'Family filter')),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+                // Keep search mounted while navigating the related filters.
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ChoiceChip(
-                      label: Text(context.tr('모든 계열', 'All families')),
-                      selected: family == null,
-                      onSelected: (_) => setState(() => family = null),
-                    ),
-                    for (final name in families)
-                      ChoiceChip(
-                        label: Text(context.label(name)),
-                        selected: family == name,
-                        onSelected: (selected) =>
-                            setState(() => family = selected ? name : null),
+                    TextField(
+                      controller: searchController,
+                      decoration: InputDecoration(
+                        labelText: context.tr('이름 검색', 'Search'),
+                        prefixIcon: const Icon(Icons.search),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                SectionTitle(context.tr('가상 노트 필터', 'Fictional note filter')),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    ChoiceChip(
-                      label: Text(context.tr('모든 노트', 'All notes')),
-                      selected: note == null,
-                      onSelected: (_) => setState(() => note = null),
+                      onChanged: (value) => setState(() => query = value),
                     ),
-                    for (final value in notes)
-                      ChoiceChip(
-                        label: Text(context.label(value)),
-                        selected: note == value,
-                        onSelected: (selected) =>
-                            setState(() => note = selected ? value : null),
+                    const SizedBox(height: 12),
+                    SectionTitle(context.tr('계열 필터', 'Family filter')),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        ChoiceChip(
+                          label: Text(context.tr('모든 계열', 'All families')),
+                          selected: family == null,
+                          onSelected: (_) => setState(() => family = null),
+                        ),
+                        for (final name in families)
+                          ChoiceChip(
+                            label: Text(context.label(name)),
+                            selected: family == name,
+                            onSelected: (selected) =>
+                                setState(() => family = selected ? name : null),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SectionTitle(
+                      context.tr('가상 노트 필터', 'Fictional note filter'),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        ChoiceChip(
+                          label: Text(context.tr('모든 노트', 'All notes')),
+                          selected: note == null,
+                          onSelected: (_) => setState(() => note = null),
+                        ),
+                        for (final value in notes)
+                          ChoiceChip(
+                            label: Text(context.label(value)),
+                            selected: note == value,
+                            onSelected: (selected) =>
+                                setState(() => note = selected ? value : null),
+                          ),
+                      ],
+                    ),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton(
+                        onPressed:
+                            query.isEmpty && family == null && note == null
+                            ? null
+                            : () => setState(() {
+                                searchController.clear();
+                                query = '';
+                                family = null;
+                                note = null;
+                              }),
+                        child: Text(context.tr('필터 초기화', 'Clear filters')),
                       ),
+                    ),
                   ],
-                ),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(
-                    onPressed: query.isEmpty && family == null && note == null
-                        ? null
-                        : () => setState(() {
-                            searchController.clear();
-                            query = '';
-                            family = null;
-                            note = null;
-                          }),
-                    child: Text(context.tr('필터 초기화', 'Clear filters')),
-                  ),
                 ),
                 Semantics(
                   liveRegion: true,
