@@ -51,8 +51,9 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: () => context.go('/blend'),
-            icon: const Icon(Icons.add_rounded),
-            label: Text(context.tr('새 배합', 'New blend')),
+            key: const ValueKey('home-blending-lab'),
+            icon: const Icon(Icons.science_outlined),
+            label: Text(context.tr('조향 실험실', 'Blending lab')),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
               shape: RoundedRectangleBorder(
@@ -65,6 +66,33 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.menu_book_outlined),
+                  title: Text(context.tr('도감 둘러보기', 'Browse catalog')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go('/catalog'),
+                ),
+                const Divider(height: 1, indent: 16, endIndent: 16),
+                ListTile(
+                  leading: const Icon(Icons.bookmarks_outlined),
+                  title: Text(context.tr('내 레시피', 'My recipes')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go('/recipes'),
+                ),
+              ],
+            ),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => context.go('/settings'),
+              icon: const Icon(Icons.settings_outlined, size: 18),
+              label: Text(context.tr('설정 및 개인정보', 'Settings and privacy')),
+            ),
+          ),
           Row(
             children: [
               Expanded(

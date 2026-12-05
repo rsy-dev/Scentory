@@ -181,6 +181,7 @@ class ScentoryNavigation extends StatelessWidget {
     onDestinationSelected: (index) => context.go(switch (index) {
       0 => '/',
       1 => '/catalog',
+      2 => '/blend',
       _ => '/recipes',
     }),
     destinations: [
@@ -192,6 +193,11 @@ class ScentoryNavigation extends StatelessWidget {
       NavigationDestination(
         icon: const Icon(Icons.search_rounded),
         label: context.tr('향료', 'Explore'),
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.add_circle_outline_rounded),
+        selectedIcon: const Icon(Icons.add_circle_rounded),
+        label: context.tr('배합', 'Blend'),
       ),
       NavigationDestination(
         icon: const Icon(Icons.bookmark_border_rounded),

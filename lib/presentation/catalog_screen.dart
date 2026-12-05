@@ -93,6 +93,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   ),
                   onChanged: (value) => setState(() => query = value),
                 ),
+                const SizedBox(height: 12),
+                SectionTitle(context.tr('계열 필터', 'Family filter')),
                 Wrap(
                   spacing: 8,
                   runSpacing: 4,
@@ -111,9 +113,11 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ),
                   ],
                 ),
-                if (notes.length > 1)
-                  Wrap(
+                const SizedBox(height: 8),
+                SectionTitle(context.tr('가상 노트 필터', 'Fictional note filter')),
+                Wrap(
                     spacing: 8,
+                    runSpacing: 4,
                     children: [
                       ChoiceChip(
                         label: Text(context.tr('모든 노트', 'All notes')),

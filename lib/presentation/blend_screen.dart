@@ -151,25 +151,23 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Card(
-                  child: ExpansionTile(
-                    leading: const Icon(Icons.add_circle_outline_rounded),
-                    title: Text(context.tr('향료 추가', 'Add ingredients')),
-                    children: [
-                      for (final i in catalog.ingredients.where(
-                        (i) => !parts.containsKey(i.id),
-                      ))
-                        ListTile(
-                          key: ValueKey('add-${i.id}'),
-                          title: Text(context.tr(i.nameKo, i.nameEn)),
-                          subtitle: Text(
-                            '${i.familyWeights.keys.map(context.label).join(' · ')} · ${context.label(i.note)}',
-                          ),
-                          trailing: const Icon(Icons.add_rounded),
-                          onTap: () => draft.set(i.id, 1),
+                SectionTitle(context.tr('향료 추가', 'Add ingredients')),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final ingredient in catalog.ingredients.where(
+                      (ingredient) => !parts.containsKey(ingredient.id),
+                    ))
+                      OutlinedButton.icon(
+                        key: ValueKey('add-${ingredient.id}'),
+                        onPressed: () => draft.set(ingredient.id, 1),
+                        icon: const Icon(Icons.add_rounded),
+                        label: Text(
+                          context.tr(ingredient.nameKo, ingredient.nameEn),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 for (final i in catalog.ingredients.where(
