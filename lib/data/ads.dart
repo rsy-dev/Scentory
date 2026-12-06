@@ -28,6 +28,7 @@ class AdsController extends ChangeNotifier {
   bool _loadedPreference = false;
   bool _savingPreference = false;
   bool _requestedThisSession = false;
+  bool _disposed = false;
   BannerAd? _banner;
   AdSize? _bannerSize;
 
@@ -65,6 +66,7 @@ class AdsController extends ChangeNotifier {
   String? get productionAppId => const String.fromEnvironment('ADMOB_APP_ID');
 
   Future<void> selectAdult() async {
+    if (_disposed) return;
     _eligibility = AdEligibility.adult;
     _adsEnabled = true;
     _explicitAdultForSession = true;
@@ -80,6 +82,7 @@ class AdsController extends ChangeNotifier {
   }
 
   void keepAdsOff() {
+    if (_disposed) return;
     _adsEnabled = false;
     _eligibility = AdEligibility.unknown;
     _requestedThisSession = false;
@@ -91,11 +94,13 @@ class AdsController extends ChangeNotifier {
   }
 
   Future<void> restoreEligibility() async {
+    if (_disposed) return;
     if (_loadedPreference) return;
     _loadedPreference = true;
     final savedChoice = _eligibility;
     try {
-      final state = await _database.loadAdEligibility();
+      final state = await _loadEligibility();
+      if (_disposed) return;
       if (savedChoice == AdEligibility.under18 ||
           (savedChoice == AdEligibility.unknown && !_adsEnabled)) {
         return;
@@ -111,6 +116,7 @@ class AdsController extends ChangeNotifier {
         _readiness = AdReadiness.disabled;
       }
     } catch (_) {
+      if (_disposed) return;
       _eligibility = AdEligibility.unknown;
       _adsEnabled = false;
       _readiness = AdReadiness.error;
@@ -118,16 +124,27 @@ class AdsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  late final AppDatabase _database;
+  late final Future<String> Function() _loadEligibility;
+  late final Future<void> Function(String) _persistEligibility;
 
   void bindDatabase(AppDatabase database) {
-    _database = database;
+    _loadEligibility = database.loadAdEligibility;
+    _persistEligibility = database.saveAdEligibility;
+  }
+
+  @visibleForTesting
+  void bindPersistence({
+    required Future<String> Function() load,
+    required Future<void> Function(String) save,
+  }) {
+    _loadEligibility = load;
+    _persistEligibility = save;
   }
 
   Future<bool> _saveEligibility(String value) async {
     _savingPreference = true;
     try {
-      await _database.saveAdEligibility(value);
+      await _persistEligibility(value);
       return true;
     } catch (_) {
       _adsEnabled = false;
@@ -140,14 +157,12 @@ class AdsController extends ChangeNotifier {
       return false;
     } finally {
       _savingPreference = false;
-      if (_eligibility == AdEligibility.adult && _adsEnabled) {
-        unawaited(_refreshConsent());
-      }
     }
   }
 
   Future<void> refreshConsent() async {
-    if (_eligibility != AdEligibility.adult ||
+    if (_disposed ||
+        _eligibility != AdEligibility.adult ||
         !_adsEnabled ||
         !_explicitAdultForSession) {
       return;
@@ -158,7 +173,8 @@ class AdsController extends ChangeNotifier {
   }
 
   Future<void> _refreshConsent({bool showForm = true}) async {
-    if (_refreshing ||
+    if (_disposed ||
+        _refreshing ||
         _eligibility != AdEligibility.adult ||
         !_adsEnabled ||
         !_explicitAdultForSession ||
@@ -203,7 +219,7 @@ class AdsController extends ChangeNotifier {
     } finally {
       _refreshing = false;
     }
-    if (_eligibility != AdEligibility.adult || !_adsEnabled) {
+    if (_disposed || _eligibility != AdEligibility.adult || !_adsEnabled) {
       return;
     }
     if (allowed) {
@@ -215,7 +231,8 @@ class AdsController extends ChangeNotifier {
   }
 
   Future<void> _initializeAndLoadOnce() async {
-    if (_initializing ||
+    if (_disposed ||
+        _initializing ||
         _requestedThisSession ||
         !_adsEnabled ||
         !adultSelected) {
@@ -248,13 +265,14 @@ class AdsController extends ChangeNotifier {
         ),
       );
       await MobileAds.instance.initialize();
-      if (!_adsEnabled || !adultSelected) {
+      if (_disposed || !_adsEnabled || !adultSelected) {
         return;
       }
       _requestedThisSession = true;
       _readiness = AdReadiness.loading;
       notifyListeners();
     } catch (_) {
+      if (_disposed) return;
       _readiness = AdReadiness.error;
       notifyListeners();
     } finally {
@@ -266,7 +284,8 @@ class AdsController extends ChangeNotifier {
     required int width,
     required Orientation orientation,
   }) async {
-    if (!_adsEnabled ||
+    if (_disposed ||
+        !_adsEnabled ||
         !adultSelected ||
         !_requestedThisSession ||
         _banner != null) {
@@ -280,7 +299,11 @@ class AdsController extends ChangeNotifier {
             orientation,
             width,
           );
-      if (size == null || !_adsEnabled || !adultSelected || _banner != null) {
+      if (_disposed ||
+          size == null ||
+          !_adsEnabled ||
+          !adultSelected ||
+          _banner != null) {
         return;
       }
       final ad = BannerAd(
@@ -289,7 +312,7 @@ class AdsController extends ChangeNotifier {
         size: size,
         listener: BannerAdListener(
           onAdLoaded: (loadedAd) {
-            if (!_adsEnabled || !adultSelected) {
+            if (_disposed || !_adsEnabled || !adultSelected) {
               loadedAd.dispose();
               return;
             }
@@ -300,6 +323,7 @@ class AdsController extends ChangeNotifier {
           },
           onAdFailedToLoad: (failedAd, _) {
             failedAd.dispose();
+            if (_disposed) return;
             if (identical(_banner, failedAd)) _disposeBanner();
             _readiness = AdReadiness.error;
             notifyListeners();
@@ -309,6 +333,7 @@ class AdsController extends ChangeNotifier {
       _banner = ad;
       await ad.load();
     } catch (_) {
+      if (_disposed) return;
       _disposeBanner();
       _readiness = AdReadiness.error;
       notifyListeners();
@@ -316,7 +341,12 @@ class AdsController extends ChangeNotifier {
   }
 
   Future<void> showPrivacyOptions() async {
-    if (!_privacyOptionsRequired || !adultSelected || !_adsEnabled) return;
+    if (_disposed ||
+        !_privacyOptionsRequired ||
+        !adultSelected ||
+        !_adsEnabled) {
+      return;
+    }
     try {
       await ConsentForm.showPrivacyOptionsForm((_) {});
       final allowed = await ConsentInformation.instance.canRequestAds();
@@ -339,6 +369,8 @@ class AdsController extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
     _disposeBanner();
     super.dispose();
   }
@@ -361,6 +393,5 @@ final adsControllerProvider = ChangeNotifierProvider<AdsController>((ref) {
       }
     }),
   );
-  ref.onDispose(controller.dispose);
   return controller;
 });
