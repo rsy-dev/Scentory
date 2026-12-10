@@ -14,4 +14,8 @@ No CAS, measured intensity, volatility, safety limit, physical mixing guidance, 
 
 ## Validation
 
-Not run by request: no tests, formatter, analyzer, or local build. CI is expected to validate the PR.
+The initial catalogue commit was submitted without local validation. During the CI follow-up on 2026-12-10, formatting was corrected and existing tests were aligned with the real catalogue, fictional fixture isolation, current provenance copy, and disclosure scrolling.
+
+Local checks used Flutter 3.47.9 / Dart 3.13.7. Dependency resolution and Drift generation passed; the final code and tests committed as `5728ef60451ad44afc0993d255accd98843546a3` passed the format check (29 files, zero changes), `flutter analyze`, all 82 Flutter tests, and `flutter build apk --debug`. The release-readiness shell syntax check and all three Python script tests also passed during this follow-up.
+
+Separately, GitHub Actions completed successfully for exact head `5728ef60451ad44afc0993d255accd98843546a3`: [push verify](https://github.com/rsy-dev/Scentory/actions/runs/48542125022/job/149136647699) and [pull-request verify](https://github.com/rsy-dev/Scentory/actions/runs/48542134226/job/149136680674). Both jobs passed generation, formatting, analysis, tests, and the debug APK build. These links establish CI results for that commit, not for subsequent commits containing documentation corrections.
