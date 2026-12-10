@@ -1,0 +1,40 @@
+# D23 — evidence freeze
+
+Status: **deliverable 1 only** of [D23_PLAN](D23_PLAN.md). Current-facing documentation reconciliation, bilingual disclosure/review-route corrections and stage completion (deliverables 2–4) remain pending. D23 is not complete.
+
+## Frozen baseline and overlap check
+
+Inspected on 2026-12-11 (KST) after `git fetch origin` and `git merge --ff-only origin/main`. Both `HEAD` and `origin/main` were `0a4b84a01926f75677079791188ae5362c5e51fc`, the merge commit of [PR #33](https://github.com/rsy-dev/Scentory/pull/33). The working tree was clean before this documentation change.
+
+`orca worktree list --json` and `orca agent list --json` were filtered to Scentory: this worker's `skimmer` workspace was the only listed working Scentory agent; other listed agents were done. Workspace status labels alone were not treated as proof of active ownership. `gh pr list --state open` returned only [Draft PR #29](https://github.com/rsy-dev/Scentory/pull/29), at `9497efa4c88957bdcb006731207985ccdbabb8c2`, reported conflicting. No overlapping active D23 work was observed. PR #29 and its worktrees were not modified; its proposed ads/UMP behavior is not part of this baseline.
+
+This is a point-in-time freeze. Refresh main and recheck active work before deliverable 2; if #29 merges, stop and re-scope affected disclosures with its owner as required by the plan.
+
+## Repository evidence
+
+| Claim | Frozen evidence |
+| --- | --- |
+| Runtime catalog | [catalogProvider](../lib/data/providers.dart) loads `assets/data/real_catalog.json`; [pubspec](../pubspec.yaml) bundles it. |
+| Runtime version and count | [real_catalog.json](../assets/data/real_catalog.json): `dataVersion = parfica-notes-cc0-c88db557`, 54 ingredients, all `type = note` and `isFictional = false`. These are fragrance-note names, not physical raw-material specifications. |
+| Unknown measurements | All 54 runtime records have null `cas`, `relativeIntensity` and `volatilityClass`; this freeze supplies no missing values or validated scent/safety/manufacturing evidence. |
+| Separate fictional fixture | [catalog.json](../assets/data/catalog.json): `dataVersion = fictional-demo-2`, three fictional records; also bundled in pubspec and explicitly read by [catalog tests](../test/catalog_test.dart) and [engine tests](../test/scent_engine_test.dart). It is not the provider's runtime catalog. |
+| Existing provenance | Runtime `sources[0]`, ID `parfica-notes-cc0`, is referenced by all 54 records; the existing review is explained in [D22_REPORT](D22_REPORT.md). |
+
+File SHA-256 values, computed from the repository bytes:
+
+- Runtime: `20a8a496f47cbbc4ee3b82997f09b74aabfd6edba1e24d285e81c68c091bb7bc`.
+- Fixture: `5731dce289be6e06c8479afe872d3f3a5a8f6a20956eb2228c3311ceaa173970`.
+
+## Existing provenance boundary
+
+The embedded source record and D22 report identify `parfica/parfica-open-data`, `data/notes.csv`, pinned commit `c88db557698607bfbfa52d9db20c6041a10c8906`. The existing review date is `2026-12-05`; its recorded `rightsStatus = permitted` and `verificationStatus = verified` apply only to the pinned parfica-authored `slug`, `name_en` and `group` fields under CC0 1.0, as documented against that commit's README and LICENSE. Wikipedia `wiki_title`, `wiki_summary` and `wikipedia_url` are excluded.
+
+Korean names, family labels, note positions, aroma descriptions and optional subjective mood impressions are identified as original Scentory editorial content. The fixture's own source remains `rightsStatus = unverified`, `verificationStatus = fictional`, with repository distribution licensing unspecified. This record preserves D22's review; it is not new rights clearance, a blanket repository/asset license or trademark clearance. No external source was fetched, no additional data was imported and no new ingredient-source citation was added.
+
+## Validation and remaining work
+
+Repository JSON inspection with Python's `json` and `hashlib` verified the versions, counts, flags, null fields, source references and hashes above. Provider, pubspec and fixture-consuming test references were inspected without changing them. All 34 local Markdown targets across this report and ROADMAP exist, and the whitespace check passed; actual-head hosted CI and review evidence will be recorded in the PR. App tests/builds are not rerun locally for this Markdown-only task, as allowed by D23_PLAN; D22's historical results do not validate this head.
+
+Only this report and the D23 roadmap progress line change. Deliverables 2–4 remain open, including the known stale current-facing fictional-only descriptions and bilingual equivalence review. Absence of review comments is not reviewer approval.
+
+All [D23 dependencies and blockers](D23_PLAN.md#dependencies-and-blockers) remain unresolved where owner evidence is required: distribution rights/final brand; D16 physical Android/iOS candidate acceptance and lifecycle, backup/deletion and screen-reader evidence; policy operator/contact/public URLs, bilingual approval, markets/age bands/category and declarations; final app IDs, accounts/agreements, signing, production-access/testing evidence and signed artifact audits. D12–14 and D16 are not closed. Draft #29's device/privacy/policy/console/production-ID/regional/age gates stay with its owner. No real ads, console changes, signing, upload, submission or publication occurred.
