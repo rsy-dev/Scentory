@@ -6,7 +6,9 @@ import '../domain/catalog.dart';
 import 'database.dart';
 
 final catalogProvider = FutureProvider<Catalog>((ref) async {
-  return Catalog.parse(await rootBundle.loadString('assets/data/catalog.json'));
+  return Catalog.parse(
+    await rootBundle.loadString('assets/data/real_catalog.json'),
+  );
 });
 
 // Lazy, device-local persistent connection.

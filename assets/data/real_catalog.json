@@ -1,0 +1,1097 @@
+{
+  "dataVersion": "parfica-notes-cc0-c88db557",
+  "sources": [
+    {
+      "id": "parfica-notes-cc0",
+      "title": "parfica/parfica-open-data — data/notes.csv",
+      "locator": "https://github.com/parfica/parfica-open-data/blob/c88db557698607bfbfa52d9db20c6041a10c8906/data/notes.csv",
+      "license": "CC0 1.0 — only parfica-authored fields slug, name_en, and group from data/notes.csv; README.md and LICENSE at the same pinned commit. Wikipedia fields wiki_title, wiki_summary, wikipedia_url are excluded.",
+      "rightsStatus": "permitted",
+      "verificationStatus": "verified",
+      "reviewedAt": "2026-12-05",
+      "notes": "Selection: 54 familiar note names from the pinned CSV, using only slug, name_en, and group (editorial family fallback where group is blank). English display names are copied exactly from name_en; Korean names, family labels, note positions, aroma descriptions and optional mood impressions are original Scentory editorial text. Mood tags are subjective impressions, not ingredient-specific effects. No Wiki fields, marketing copy, brands, formulas, measurements, CAS values, safety claims or physical mixing guidance are included."
+    }
+  ],
+  "ingredients": [
+    {
+      "id": "bergamot",
+      "nameKo": "베르가모트",
+      "nameEn": "Bergamot",
+      "type": "note",
+      "note": "top",
+      "description": "껍질의 쌉싸래한 시트러스",
+      "descriptionEn": "A crisp citrus peel impression.",
+      "moodTag": "bright",
+      "isFictional": false,
+      "familyWeights": {
+        "시트러스": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "orange",
+      "nameKo": "오렌지",
+      "nameEn": "Orange",
+      "type": "note",
+      "note": "top",
+      "description": "둥글고 달큰한 시트러스",
+      "descriptionEn": "A crisp citrus peel impression.",
+      "moodTag": "bright",
+      "isFictional": false,
+      "familyWeights": {
+        "시트러스": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "lemon",
+      "nameKo": "레몬",
+      "nameEn": "Lemon",
+      "type": "note",
+      "note": "top",
+      "description": "날렵하고 맑은 껍질 향",
+      "descriptionEn": "A crisp citrus peel impression.",
+      "moodTag": "bright",
+      "isFictional": false,
+      "familyWeights": {
+        "시트러스": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "grapefruit",
+      "nameKo": "자몽",
+      "nameEn": "Grapefruit",
+      "type": "note",
+      "note": "top",
+      "description": "쌉쌀하고 산뜻한 과즙감",
+      "descriptionEn": "A crisp citrus peel impression.",
+      "moodTag": "bright",
+      "isFictional": false,
+      "familyWeights": {
+        "시트러스": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "mandarin-orange",
+      "nameKo": "만다린 오렌지",
+      "nameEn": "Mandarin Orange",
+      "type": "note",
+      "note": "top",
+      "description": "부드럽고 달콤한 시트러스",
+      "descriptionEn": "A crisp citrus peel impression.",
+      "moodTag": "bright",
+      "isFictional": false,
+      "familyWeights": {
+        "시트러스": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "petitgrain",
+      "nameKo": "페티그레인",
+      "nameEn": "Petitgrain",
+      "type": "note",
+      "note": "top",
+      "description": "잎과 가지의 푸른 향",
+      "descriptionEn": "A leafy, green aromatic impression.",
+      "moodTag": "fresh",
+      "isFictional": false,
+      "familyWeights": {
+        "그린": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "lavender",
+      "nameKo": "라벤더",
+      "nameEn": "Lavender",
+      "type": "note",
+      "note": "middle",
+      "description": "허브와 꽃 사이의 포근함",
+      "descriptionEn": "A clear herbal impression.",
+      "moodTag": "calm",
+      "isFictional": false,
+      "familyWeights": {
+        "아로마틱": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "rosemary",
+      "nameKo": "로즈마리",
+      "nameEn": "Rosemary",
+      "type": "note",
+      "note": "top",
+      "description": "선명하고 푸른 허브 향",
+      "descriptionEn": "A clear herbal impression.",
+      "moodTag": "fresh",
+      "isFictional": false,
+      "familyWeights": {
+        "아로마틱": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "basil",
+      "nameKo": "바질",
+      "nameEn": "Basil",
+      "type": "note",
+      "note": "top",
+      "description": "풋풋하고 알싸한 허브 향",
+      "descriptionEn": "A clear herbal impression.",
+      "moodTag": "fresh",
+      "isFictional": false,
+      "familyWeights": {
+        "아로마틱": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "thyme",
+      "nameKo": "타임",
+      "nameEn": "Thyme",
+      "type": "note",
+      "note": "middle",
+      "description": "드라이하고 또렷한 허브 향",
+      "descriptionEn": "A clear herbal impression.",
+      "moodTag": "calm",
+      "isFictional": false,
+      "familyWeights": {
+        "아로마틱": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "mint",
+      "nameKo": "민트",
+      "nameEn": "Mint",
+      "type": "note",
+      "note": "top",
+      "description": "서늘하고 푸른 잎 향",
+      "descriptionEn": "A clear herbal impression.",
+      "moodTag": "fresh",
+      "isFictional": false,
+      "familyWeights": {
+        "아로마틱": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "juniper",
+      "nameKo": "주니퍼",
+      "nameEn": "Juniper",
+      "type": "note",
+      "note": "top",
+      "description": "솔잎을 닮은 맑은 향",
+      "descriptionEn": "A clear herbal impression.",
+      "moodTag": "fresh",
+      "isFictional": false,
+      "familyWeights": {
+        "아로마틱": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "rose",
+      "nameKo": "장미",
+      "nameEn": "Rose",
+      "type": "note",
+      "note": "middle",
+      "description": "부드럽고 풍성한 꽃 향",
+      "descriptionEn": "A soft floral impression.",
+      "moodTag": "soft",
+      "isFictional": false,
+      "familyWeights": {
+        "플로럴": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "jasmine",
+      "nameKo": "자스민",
+      "nameEn": "Jasmine",
+      "type": "note",
+      "note": "middle",
+      "description": "둥글고 화사한 흰 꽃 향",
+      "descriptionEn": "A soft floral impression.",
+      "moodTag": "soft",
+      "isFictional": false,
+      "familyWeights": {
+        "플로럴": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "ylang-ylang",
+      "nameKo": "일랑일랑",
+      "nameEn": "Ylang-Ylang",
+      "type": "note",
+      "note": "middle",
+      "description": "달큰하고 이국적인 꽃 향",
+      "descriptionEn": "A soft floral impression.",
+      "moodTag": "soft",
+      "isFictional": false,
+      "familyWeights": {
+        "플로럴": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "geranium",
+      "nameKo": "제라늄",
+      "nameEn": "Geranium",
+      "type": "note",
+      "note": "middle",
+      "description": "초록 잎을 곁들인 꽃 향",
+      "descriptionEn": "A soft floral impression.",
+      "moodTag": "fresh",
+      "isFictional": false,
+      "familyWeights": {
+        "플로럴": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "orange-blossom",
+      "nameKo": "오렌지꽃",
+      "nameEn": "Orange Blossom",
+      "type": "note",
+      "note": "middle",
+      "description": "가볍고 맑은 흰 꽃 향",
+      "descriptionEn": "A soft floral impression.",
+      "moodTag": "bright",
+      "isFictional": false,
+      "familyWeights": {
+        "플로럴": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "violet",
+      "nameKo": "바이올렛",
+      "nameEn": "Violet",
+      "type": "note",
+      "note": "middle",
+      "description": "파우더리하고 부드러운 꽃 향",
+      "descriptionEn": "A soft floral impression.",
+      "moodTag": "soft",
+      "isFictional": false,
+      "familyWeights": {
+        "플로럴": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "iris",
+      "nameKo": "아이리스",
+      "nameEn": "Iris",
+      "type": "note",
+      "note": "middle",
+      "description": "차분한 파우더 감촉",
+      "descriptionEn": "A soft floral impression.",
+      "moodTag": "calm",
+      "isFictional": false,
+      "familyWeights": {
+        "플로럴": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "neroli",
+      "nameKo": "네롤리",
+      "nameEn": "Neroli",
+      "type": "note",
+      "note": "top",
+      "description": "쌉싸래한 초록빛 꽃 향",
+      "descriptionEn": "A soft floral impression.",
+      "moodTag": "bright",
+      "isFictional": false,
+      "familyWeights": {
+        "플로럴": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "mimosa",
+      "nameKo": "미모사",
+      "nameEn": "Mimosa",
+      "type": "note",
+      "note": "middle",
+      "description": "포근하고 파우더리한 꽃 향",
+      "descriptionEn": "A soft floral impression.",
+      "moodTag": "soft",
+      "isFictional": false,
+      "familyWeights": {
+        "플로럴": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "osmanthus",
+      "nameKo": "금목서",
+      "nameEn": "Osmanthus",
+      "type": "note",
+      "note": "middle",
+      "description": "살구를 떠올리게 하는 꽃 향",
+      "descriptionEn": "A soft floral impression.",
+      "moodTag": "soft",
+      "isFictional": false,
+      "familyWeights": {
+        "플로럴": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "tuberose",
+      "nameKo": "튜베로즈",
+      "nameEn": "Tuberose",
+      "type": "note",
+      "note": "middle",
+      "description": "풍성하고 크리미한 흰 꽃 향",
+      "descriptionEn": "A soft floral impression.",
+      "moodTag": "soft",
+      "isFictional": false,
+      "familyWeights": {
+        "플로럴": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "hyacinth",
+      "nameKo": "히아신스",
+      "nameEn": "Hyacinth",
+      "type": "note",
+      "note": "middle",
+      "description": "맑고 푸른 꽃 향",
+      "descriptionEn": "A soft floral impression.",
+      "moodTag": "fresh",
+      "isFictional": false,
+      "familyWeights": {
+        "플로럴": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "galbanum",
+      "nameKo": "갈바눔",
+      "nameEn": "Galbanum",
+      "type": "note",
+      "note": "middle",
+      "description": "쓴 기운이 도는 짙은 초록 향",
+      "descriptionEn": "A leafy, green aromatic impression.",
+      "moodTag": "fresh",
+      "isFictional": false,
+      "familyWeights": {
+        "그린": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "oakmoss",
+      "nameKo": "오크모스",
+      "nameEn": "Oakmoss",
+      "type": "note",
+      "note": "base",
+      "description": "촉촉한 이끼와 숲의 인상",
+      "descriptionEn": "A leafy, green aromatic impression.",
+      "moodTag": "calm",
+      "isFictional": false,
+      "familyWeights": {
+        "그린": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "green-tea",
+      "nameKo": "녹차",
+      "nameEn": "Green Tea",
+      "type": "note",
+      "note": "middle",
+      "description": "담백하고 풋풋한 잎 향",
+      "descriptionEn": "A leafy, green aromatic impression.",
+      "moodTag": "calm",
+      "isFictional": false,
+      "familyWeights": {
+        "그린": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "fig",
+      "nameKo": "무화과",
+      "nameEn": "Fig",
+      "type": "note",
+      "note": "middle",
+      "description": "초록 잎과 부드러운 과육감",
+      "descriptionEn": "A leafy, green aromatic impression.",
+      "moodTag": "soft",
+      "isFictional": false,
+      "familyWeights": {
+        "그린": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "black-pepper",
+      "nameKo": "블랙페퍼",
+      "nameEn": "Black Pepper",
+      "type": "note",
+      "note": "top",
+      "description": "마르고 톡 쏘는 향신료 향",
+      "descriptionEn": "A dry, gently sparkling spice impression.",
+      "moodTag": "bright",
+      "isFictional": false,
+      "familyWeights": {
+        "스파이시": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "cardamom",
+      "nameKo": "카다멈",
+      "nameEn": "Cardamom",
+      "type": "note",
+      "note": "top",
+      "description": "시원하고 달큰한 향신료 향",
+      "descriptionEn": "A dry, gently sparkling spice impression.",
+      "moodTag": "bright",
+      "isFictional": false,
+      "familyWeights": {
+        "스파이시": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "pink-pepper",
+      "nameKo": "핑크페퍼",
+      "nameEn": "Pink Pepper",
+      "type": "note",
+      "note": "top",
+      "description": "가볍고 반짝이는 알싸함",
+      "descriptionEn": "A dry, gently sparkling spice impression.",
+      "moodTag": "bright",
+      "isFictional": false,
+      "familyWeights": {
+        "스파이시": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "clove",
+      "nameKo": "클로브",
+      "nameEn": "Clove",
+      "type": "note",
+      "note": "middle",
+      "description": "따뜻하고 드라이한 향신료 향",
+      "descriptionEn": "A dry, gently sparkling spice impression.",
+      "moodTag": "cozy",
+      "isFictional": false,
+      "familyWeights": {
+        "스파이시": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "cinnamon",
+      "nameKo": "시나몬",
+      "nameEn": "Cinnamon",
+      "type": "note",
+      "note": "middle",
+      "description": "달큰하고 따뜻한 향신료 향",
+      "descriptionEn": "A dry, gently sparkling spice impression.",
+      "moodTag": "cozy",
+      "isFictional": false,
+      "familyWeights": {
+        "스파이시": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "ginger",
+      "nameKo": "생강",
+      "nameEn": "Ginger",
+      "type": "note",
+      "note": "top",
+      "description": "산뜻하고 알싸한 향신료 향",
+      "descriptionEn": "A dry, gently sparkling spice impression.",
+      "moodTag": "bright",
+      "isFictional": false,
+      "familyWeights": {
+        "스파이시": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "sandalwood",
+      "nameKo": "샌들우드",
+      "nameEn": "Sandalwood",
+      "type": "note",
+      "note": "base",
+      "description": "부드럽고 크리미한 나무 향",
+      "descriptionEn": "A dry, rounded wood impression.",
+      "moodTag": "cozy",
+      "isFictional": false,
+      "familyWeights": {
+        "우디": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "cedar",
+      "nameKo": "시더",
+      "nameEn": "Cedar",
+      "type": "note",
+      "note": "base",
+      "description": "마른 연필심을 떠올리는 나무 향",
+      "descriptionEn": "A dry, rounded wood impression.",
+      "moodTag": "calm",
+      "isFictional": false,
+      "familyWeights": {
+        "우디": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "vetiver",
+      "nameKo": "베티버",
+      "nameEn": "Vetiver",
+      "type": "note",
+      "note": "base",
+      "description": "마른 풀과 흙의 드라이함",
+      "descriptionEn": "A dry, rounded wood impression.",
+      "moodTag": "calm",
+      "isFictional": false,
+      "familyWeights": {
+        "우디": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "patchouli",
+      "nameKo": "패출리",
+      "nameEn": "Patchouli",
+      "type": "note",
+      "note": "base",
+      "description": "짙고 흙내음 도는 나무 향",
+      "descriptionEn": "A dry, rounded wood impression.",
+      "moodTag": "calm",
+      "isFictional": false,
+      "familyWeights": {
+        "우디": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "guaiac-wood",
+      "nameKo": "구아이악 우드",
+      "nameEn": "Guaiac Wood",
+      "type": "note",
+      "note": "base",
+      "description": "훈연감을 품은 부드러운 나무 향",
+      "descriptionEn": "A dry, rounded wood impression.",
+      "moodTag": "cozy",
+      "isFictional": false,
+      "familyWeights": {
+        "우디": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "cypress",
+      "nameKo": "사이프러스",
+      "nameEn": "Cypress",
+      "type": "note",
+      "note": "base",
+      "description": "맑고 드라이한 숲의 향",
+      "descriptionEn": "A dry, rounded wood impression.",
+      "moodTag": "calm",
+      "isFictional": false,
+      "familyWeights": {
+        "우디": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "pine",
+      "nameKo": "파인",
+      "nameEn": "Pine",
+      "type": "note",
+      "note": "base",
+      "description": "솔잎과 수지의 푸른 향",
+      "descriptionEn": "A dry, rounded wood impression.",
+      "moodTag": "fresh",
+      "isFictional": false,
+      "familyWeights": {
+        "우디": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "frankincense",
+      "nameKo": "프랑킨센스",
+      "nameEn": "Frankincense",
+      "type": "note",
+      "note": "base",
+      "description": "맑은 수지와 은은한 연기 향",
+      "descriptionEn": "A warm resin impression.",
+      "moodTag": "calm",
+      "isFictional": false,
+      "familyWeights": {
+        "레진": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "myrrh",
+      "nameKo": "몰약",
+      "nameEn": "Myrrh",
+      "type": "note",
+      "note": "base",
+      "description": "짙고 쌉쌀한 수지 향",
+      "descriptionEn": "A warm resin impression.",
+      "moodTag": "calm",
+      "isFictional": false,
+      "familyWeights": {
+        "레진": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "benzoin",
+      "nameKo": "벤조인",
+      "nameEn": "Benzoin",
+      "type": "note",
+      "note": "base",
+      "description": "바닐라를 닮은 달큰한 수지 향",
+      "descriptionEn": "A warm resin impression.",
+      "moodTag": "cozy",
+      "isFictional": false,
+      "familyWeights": {
+        "레진": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "labdanum",
+      "nameKo": "라브다넘",
+      "nameEn": "Labdanum",
+      "type": "note",
+      "note": "base",
+      "description": "따뜻하고 짙은 수지 향",
+      "descriptionEn": "A warm resin impression.",
+      "moodTag": "cozy",
+      "isFictional": false,
+      "familyWeights": {
+        "레진": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "elemi",
+      "nameKo": "엘레미",
+      "nameEn": "Elemi",
+      "type": "note",
+      "note": "top",
+      "description": "맑고 레몬 같은 수지 향",
+      "descriptionEn": "A warm resin impression.",
+      "moodTag": "bright",
+      "isFictional": false,
+      "familyWeights": {
+        "레진": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "vanilla",
+      "nameKo": "바닐라",
+      "nameEn": "Vanilla",
+      "type": "note",
+      "note": "base",
+      "description": "부드럽고 익숙한 달콤함",
+      "descriptionEn": "A soft, sweet impression.",
+      "moodTag": "cozy",
+      "isFictional": false,
+      "familyWeights": {
+        "구르망": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "tonka-bean",
+      "nameKo": "통카빈",
+      "nameEn": "Tonka Bean",
+      "type": "note",
+      "note": "base",
+      "description": "아몬드와 바닐라를 닮은 달큰함",
+      "descriptionEn": "A soft, sweet impression.",
+      "moodTag": "cozy",
+      "isFictional": false,
+      "familyWeights": {
+        "구르망": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "cocoa",
+      "nameKo": "코코아",
+      "nameEn": "Cocoa",
+      "type": "note",
+      "note": "base",
+      "description": "포근하고 쌉쌀한 단 향",
+      "descriptionEn": "A soft, sweet impression.",
+      "moodTag": "cozy",
+      "isFictional": false,
+      "familyWeights": {
+        "구르망": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "honey",
+      "nameKo": "허니",
+      "nameEn": "Honey",
+      "type": "note",
+      "note": "base",
+      "description": "둥글고 진득한 단 향",
+      "descriptionEn": "A soft, sweet impression.",
+      "moodTag": "cozy",
+      "isFictional": false,
+      "familyWeights": {
+        "구르망": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "pear",
+      "nameKo": "배",
+      "nameEn": "Pear",
+      "type": "note",
+      "note": "top",
+      "description": "맑고 물기 어린 과일 향",
+      "descriptionEn": "A fresh, juicy fruit impression.",
+      "moodTag": "bright",
+      "isFictional": false,
+      "familyWeights": {
+        "구르망": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "apple",
+      "nameKo": "사과",
+      "nameEn": "Apple",
+      "type": "note",
+      "note": "top",
+      "description": "아삭하고 산뜻한 과일 향",
+      "descriptionEn": "A fresh, juicy fruit impression.",
+      "moodTag": "bright",
+      "isFictional": false,
+      "familyWeights": {
+        "구르망": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "coffee",
+      "nameKo": "커피",
+      "nameEn": "Coffee",
+      "type": "note",
+      "note": "base",
+      "description": "볶은 원두의 깊고 쌉쌀한 향",
+      "descriptionEn": "A soft, sweet impression.",
+      "moodTag": "cozy",
+      "isFictional": false,
+      "familyWeights": {
+        "구르망": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    },
+    {
+      "id": "almond",
+      "nameKo": "아몬드",
+      "nameEn": "Almond",
+      "type": "note",
+      "note": "base",
+      "description": "부드럽고 고소한 단 향",
+      "descriptionEn": "A soft, sweet impression.",
+      "moodTag": "cozy",
+      "isFictional": false,
+      "familyWeights": {
+        "구르망": 1.0
+      },
+      "cas": null,
+      "relativeIntensity": null,
+      "volatilityClass": null,
+      "sourceRefs": [
+        "parfica-notes-cc0"
+      ]
+    }
+  ]
+}

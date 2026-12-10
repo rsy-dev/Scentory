@@ -249,7 +249,10 @@ void main() {
       final before = await snapshot();
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [databaseProvider.overrideWithValue(db)],
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            catalogProvider.overrideWith((ref) => catalog),
+          ],
           child: const ScentoryApp(),
         ),
       );

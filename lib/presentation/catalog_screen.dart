@@ -8,7 +8,7 @@ import 'language.dart';
 import 'scentory_theme.dart';
 
 class Notice extends StatelessWidget {
-  const Notice({this.showDemoLabel = true, super.key});
+  const Notice({this.showDemoLabel = false, super.key});
 
   final bool showDemoLabel;
   @override
@@ -101,8 +101,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     const SizedBox(height: 12),
                     Guidance(
                       context.tr(
-                        '안전성 예측이 아닙니다. 가상 향 프로필은 검증된 향이나 실제 제조 처방이 아닙니다.',
-                        'Not a safety prediction. Fictional scent profiles are not validated scents or manufacturing formulas.',
+                        '노트와 계열은 탐색용 분류입니다. 느낌은 사람마다 다를 수 있어요.',
+                        'Notes and families are for exploration. Impressions vary from person to person.',
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -126,9 +126,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    SectionTitle(
-                      context.tr('가상 노트 필터', 'Fictional note filter'),
-                    ),
+                    SectionTitle(context.tr('노트 필터', 'Note filter')),
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
@@ -204,8 +202,14 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                         ),
                       ),
                       title: Text(context.tr(i.nameKo, i.nameEn)),
-                      subtitle: Text(
-                        '${context.tr(i.nameEn, i.nameKo)}\n${i.familyWeights.keys.map(context.label).join(' · ')} · ${context.label(i.note)}\n${context.tr('안전성 예측 아님', 'Not a safety prediction')}',
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${i.familyWeights.keys.map(context.label).join(' · ')} · ${context.label(i.note)}',
+                          ),
+                          if (i.moodTag != null) _MoodTag(tag: i.moodTag!),
+                        ],
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.go('/catalog/${i.id}'),
@@ -218,6 +222,36 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           },
         ),
   );
+}
+
+class _MoodTag extends StatelessWidget {
+  const _MoodTag({required this.tag});
+  final String tag;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, ko, en) = switch (tag) {
+      'bright' => (Icons.wb_sunny_outlined, '산뜻한 인상', 'Bright impression'),
+      'fresh' => (Icons.air_outlined, '맑은 인상', 'Fresh impression'),
+      'soft' => (Icons.circle_outlined, '부드러운 인상', 'Soft impression'),
+      'cozy' => (Icons.wb_twilight_outlined, '포근한 인상', 'Cozy impression'),
+      _ => (Icons.spa_outlined, '차분한 인상', 'Calm impression'),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: Theme.of(context).colorScheme.secondary),
+          const SizedBox(width: 5),
+          Text(
+            context.tr(ko, en),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 Color _familyColor(String? family) => switch (family) {
@@ -276,8 +310,8 @@ class Provenance extends StatelessWidget {
       ),
       Text(
         context.tr(
-          '출처 원문은 번역하지 않습니다. 가상 데이터는 실제 향료나 안전성의 근거가 아니며 배포 사용권도 미확인입니다.',
-          'Source text is preserved in its original language. Fictional data is not ingredient or safety evidence; distribution rights remain unverified.',
+          '노트 이름과 계열은 향 탐색용이며 검증된 향 또는 안전성 예측이 아닙니다. 향과 느낌은 사람마다 다를 수 있어요.',
+          'Note names and families support exploration; they are not validated scent or safety predictions. Scent and mood impressions vary from person to person.',
         ),
       ),
       for (final source in catalog.sources.where(
@@ -336,16 +370,21 @@ class IngredientScreen extends ConsumerWidget {
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 Text(context.tr(i.nameEn, i.nameKo)),
-                const Notice(),
+                const Notice(showDemoLabel: false),
                 const SizedBox(height: 16),
-                Text(
-                  context.tr(
-                    i.description,
-                    'A fictional UI fixture with arbitrary properties, unrelated to real materials.',
+                Text(context.tr(i.description, i.descriptionEn)),
+                if (i.moodTag != null) ...[
+                  const SizedBox(height: 12),
+                  _MoodTag(tag: i.moodTag!),
+                  Text(
+                    context.tr(
+                      '개인적인 느낌일 뿐이며 사람마다 다를 수 있어요.',
+                      'A personal impression; responses vary from person to person.',
+                    ),
                   ),
-                ),
+                ],
                 Text(
-                  '${context.tr('계열', 'Families')}: ${i.familyWeights.keys.map(context.label).join(', ')}\n${context.tr('가상 노트', 'Fictional note')}: ${context.label(i.note)}\nCAS: ${i.cas ?? context.tr('미확인', 'Unknown')}\n${context.tr('가상 상대 강도', 'Synthetic relative intensity')}: ${i.relativeIntensity ?? context.tr('미확인', 'Unknown')}\n${context.tr('휘발성', 'Volatility')}: ${i.volatilityClass ?? context.tr('미확인', 'Unknown')}',
+                  '${context.tr('계열', 'Families')}: ${i.familyWeights.keys.map(context.label).join(', ')}\n${context.tr('노트 위치', 'Note position')}: ${context.label(i.note)}\nCAS: ${i.cas ?? context.tr('미확인', 'Unknown')}\n${context.tr('상대 강도', 'Relative intensity')}: ${i.relativeIntensity ?? context.tr('미확인', 'Unknown')}\n${context.tr('휘발성', 'Volatility')}: ${i.volatilityClass ?? context.tr('미확인', 'Unknown')}',
                 ),
                 const SizedBox(height: 24),
                 Provenance(catalog: catalog, sourceRefs: i.sourceRefs),

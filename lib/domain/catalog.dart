@@ -30,6 +30,8 @@ class Ingredient {
       type = json['type'] as String,
       note = json['note'] as String,
       description = json['description'] as String,
+      descriptionEn = json['descriptionEn'] as String? ?? 'A fictional UI fixture with arbitrary properties, unrelated to real materials.',
+      moodTag = json['moodTag'] as String?,
       isFictional = json['isFictional'] as bool,
       sourceRefs = List<String>.unmodifiable(json['sourceRefs'] as List),
       familyWeights = Map<String, double>.unmodifiable(
@@ -41,7 +43,8 @@ class Ingredient {
       relativeIntensity = (json['relativeIntensity'] as num?)?.toDouble(),
       volatilityClass = json['volatilityClass'] as String?;
 
-  final String id, nameKo, nameEn, type, note, description;
+  final String id, nameKo, nameEn, type, note, description, descriptionEn;
+  final String? moodTag;
   final bool isFictional;
   final List<String> sourceRefs;
   final Map<String, double> familyWeights;

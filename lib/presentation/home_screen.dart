@@ -108,8 +108,8 @@ class HomeScreen extends StatelessWidget {
           const Notice(),
           Guidance(
             context.tr(
-              '가상 샘플 3종. 레시피와 컬렉션을 기기에 저장할 수 있습니다. 저장하지 않은 배합은 앱 종료 시 사라집니다.',
-              'Three fictional samples. Save recipes and collections on this device. Unsaved blends are lost when the app closes.',
+              '선별한 노트 이름과 주관적인 인상을 살펴보세요. 레시피와 컬렉션은 기기에 저장됩니다.',
+              'Explore curated note names and subjective impressions. Save recipes and collections on this device.',
             ),
           ),
         ],
