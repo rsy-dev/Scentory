@@ -126,9 +126,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    SectionTitle(
-                      context.tr('노트 필터', 'Note filter'),
-                    ),
+                    SectionTitle(context.tr('노트 필터', 'Note filter')),
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
@@ -207,7 +205,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${i.familyWeights.keys.map(context.label).join(' · ')} · ${context.label(i.note)}'),
+                          Text(
+                            '${i.familyWeights.keys.map(context.label).join(' · ')} · ${context.label(i.note)}',
+                          ),
                           if (i.moodTag != null) _MoodTag(tag: i.moodTag!),
                         ],
                       ),
@@ -244,7 +244,10 @@ class _MoodTag extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: Theme.of(context).colorScheme.secondary),
           const SizedBox(width: 5),
-          Text(context.tr(ko, en), style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            context.tr(ko, en),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ],
       ),
     );
@@ -373,7 +376,12 @@ class IngredientScreen extends ConsumerWidget {
                 if (i.moodTag != null) ...[
                   const SizedBox(height: 12),
                   _MoodTag(tag: i.moodTag!),
-                  Text(context.tr('개인적인 느낌일 뿐이며 사람마다 다를 수 있어요.', 'A personal impression; responses vary from person to person.')),
+                  Text(
+                    context.tr(
+                      '개인적인 느낌일 뿐이며 사람마다 다를 수 있어요.',
+                      'A personal impression; responses vary from person to person.',
+                    ),
+                  ),
                 ],
                 Text(
                   '${context.tr('계열', 'Families')}: ${i.familyWeights.keys.map(context.label).join(', ')}\n${context.tr('노트 위치', 'Note position')}: ${context.label(i.note)}\nCAS: ${i.cas ?? context.tr('미확인', 'Unknown')}\n${context.tr('상대 강도', 'Relative intensity')}: ${i.relativeIntensity ?? context.tr('미확인', 'Unknown')}\n${context.tr('휘발성', 'Volatility')}: ${i.volatilityClass ?? context.tr('미확인', 'Unknown')}',

@@ -30,8 +30,7 @@ class Ingredient {
       type = json['type'] as String,
       note = json['note'] as String,
       description = json['description'] as String,
-      descriptionEn = json['descriptionEn'] as String? ??
-          'A fictional UI fixture with arbitrary properties, unrelated to real materials.',
+      descriptionEn = json['descriptionEn'] as String? ?? 'A fictional UI fixture with arbitrary properties, unrelated to real materials.',
       moodTag = json['moodTag'] as String?,
       isFictional = json['isFictional'] as bool,
       sourceRefs = List<String>.unmodifiable(json['sourceRefs'] as List),
