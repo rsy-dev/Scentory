@@ -31,7 +31,7 @@ Future<void> openLab(WidgetTester tester) async {
   );
   await tester.tap(find.text('English'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Blending lab'));
+  await tester.tap(find.text('New blend'));
   await tester.pumpAndSettle();
 }
 
@@ -116,7 +116,7 @@ void main() {
     },
   );
   testWidgets(
-    'normalized profile follows engine, persists navigation and language',
+    'normalized profile follows engine and persists language changes',
     (tester) async {
       await openLab(tester);
       await tester.tap(find.byKey(const ValueKey('add-demo-sun')));
@@ -125,11 +125,7 @@ void main() {
       await tester.pumpAndSettle();
       await reveal(tester, find.text('Floral: 66.7%'));
       expect(find.text('Citrus: 33.3%'), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('한국어'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('조향 실험실'));
       await tester.pumpAndSettle();
       await reveal(tester, find.text('플로럴: 66.7%'));
       expect(find.text('시트러스: 33.3%'), findsOneWidget);
@@ -163,8 +159,8 @@ void main() {
         child: const ScentoryApp(),
       ),
     );
-    await reveal(tester, find.text('조향 실험실'));
-    await tester.tap(find.text('조향 실험실'));
+    await reveal(tester, find.text('새 배합'));
+    await tester.tap(find.text('새 배합'));
     await tester.pumpAndSettle();
     await reveal(tester, find.byKey(const ValueKey('add-demo-sun')));
     await tester.tap(find.byKey(const ValueKey('add-demo-sun')));

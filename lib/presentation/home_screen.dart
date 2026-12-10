@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'blend_screen.dart' show blendProvider;
 import 'catalog_screen.dart' show Notice;
 import 'language.dart';
 import 'scentory_theme.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: ScreenBar(
         scaler: MediaQuery.textScalerOf(context),
@@ -21,82 +23,82 @@ class HomeScreen extends StatelessWidget {
             onPressed: () => context.go('/settings'),
             icon: const Icon(Icons.tune_rounded),
           ),
-          const LanguageButton(),
+          if (MediaQuery.textScalerOf(context).scale(14) <= 28)
+            const LanguageButton(),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        context.tr(
-                          '잠깐, 향을\n섞어볼까요?',
-                          'A quiet moment\nto blend a scent.',
-                        ),
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(
-                              height: 1.12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      context.tr('천천히 골라도 괜찮아요.', 'Take your time exploring.'),
-                    ),
-                  ],
-                ),
-              ),
-              if (MediaQuery.textScalerOf(context).scale(16) <= 24) ...[
-                const SizedBox(width: 12),
-                const SizedBox(width: 80, height: 100, child: _QuietBloom()),
-              ],
-            ],
+          const SizedBox(height: 16),
+          Semantics(
+            header: true,
+            child: Text(
+              context.tr('잠깐, 향을\n섞어볼까요?', 'A quiet moment\nto blend a scent.'),
+              style: Theme.of(context).textTheme.headlineMedium
+                  ?.copyWith(height: 1.12, fontWeight: FontWeight.w700),
+            ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 6),
+          Text(context.tr('천천히 골라도 괜찮아요.', 'Take your time exploring.')),
+          const SizedBox(height: 12),
+          const _QuietBloom(),
+          const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: () => context.go('/blend'),
+            onPressed: () {
+              ref.read(blendProvider.notifier).clear();
+              context.go('/blend');
+            },
             key: const ValueKey('home-blending-lab'),
-            icon: const Icon(Icons.science_outlined),
-            label: Text(context.tr('조향 실험실', 'Blending lab')),
+            icon: const Icon(Icons.add_rounded),
+            label: Text(context.tr('새 배합', 'New blend')),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
+              backgroundColor: const Color(0xFFC7D3B0),
+              foregroundColor: const Color(0xFF27302B),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
               ),
-              textStyle: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-              ),
+              textStyle: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 16),
             ),
           ),
           const SizedBox(height: 12),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.menu_book_outlined),
-                  title: Text(context.tr('도감 둘러보기', 'Browse catalog')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.go('/catalog'),
+          Builder(
+            builder: (context) {
+              final actions = [
+                _HomeAction(
+                  icon: Icons.search_rounded,
+                  label: context.tr('도감 둘러보기', 'Browse catalog'),
+                  onPressed: () => context.go('/catalog'),
                 ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
-                ListTile(
-                  leading: const Icon(Icons.bookmarks_outlined),
-                  title: Text(context.tr('내 레시피', 'My recipes')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.go('/recipes'),
+                _HomeAction(
+                  icon: Icons.bookmark_border_rounded,
+                  label: context.tr('내 레시피', 'My recipes'),
+                  onPressed: () => context.go('/recipes'),
                 ),
-              ],
-            ),
+              ];
+              if (MediaQuery.textScalerOf(context).scale(14) > 18) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [actions[0], const SizedBox(height: 8), actions[1]],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: actions[0]),
+                  const SizedBox(width: 8),
+                  Expanded(child: actions[1]),
+                ],
+              );
+            },
           ),
+          if (MediaQuery.textScalerOf(context).scale(14) > 28)
+            const Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: LanguageButton(),
+            ),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
@@ -106,55 +108,66 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           const Notice(),
-          Guidance(
-            context.tr(
-              '선별한 노트 이름과 주관적인 인상을 살펴보세요. 레시피와 컬렉션은 기기에 저장됩니다.',
-              'Explore curated note names and subjective impressions. Save recipes and collections on this device.',
-            ),
-          ),
         ],
       ),
     );
   }
 }
 
+class _HomeAction extends StatelessWidget {
+  const _HomeAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: onPressed,
+    style: OutlinedButton.styleFrom(
+      minimumSize: const Size.fromHeight(64),
+      padding: const EdgeInsets.all(12),
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, size: 22),
+        const SizedBox(width: 8),
+        Expanded(child: Text(label)),
+      ],
+    ),
+  );
+}
+
 class _QuietBloom extends StatelessWidget {
   const _QuietBloom();
+
   @override
-  Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final art = SizedBox(
-      height: 190,
-      child: Center(
-        child: ExcludeSemantics(
-          child: FittedBox(
-            child: CustomPaint(
-              size: const Size(170, 170),
-              painter: _BloomPainter(),
-            ),
+  Widget build(BuildContext context) => Semantics(
+    image: true,
+    label: context.tr(
+      '향 탐색을 나타내는 장식 그래픽',
+      'Decorative illustration for scent exploration',
+    ),
+    child: ExcludeSemantics(
+      child: SizedBox(
+        height: 190,
+        child: Center(
+          child: CustomPaint(
+            key: const ValueKey('home-bloom'),
+            size: const Size(170, 170),
+            painter: _BloomPainter(),
           ),
         ),
       ),
-    );
-    return Semantics(
-      image: true,
-      label: context.tr(
-        '향 탐색을 나타내는 장식 그래픽',
-        'Decorative illustration for scent exploration',
-      ),
-      child: reduceMotion
-          ? art
-          : TweenAnimationBuilder<double>(
-              tween: Tween(begin: .99, end: 1.01),
-              duration: const Duration(seconds: 7),
-              curve: Curves.easeInOut,
-              onEnd: () {},
-              builder: (context, scale, child) =>
-                  Transform.scale(scale: scale, child: child),
-              child: art,
-            ),
-    );
-  }
+    ),
+  );
 }
 
 class _BloomPainter extends CustomPainter {

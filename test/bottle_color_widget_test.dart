@@ -65,7 +65,7 @@ void main() {
       }
 
       await mount();
-      await tap(tr('조향 실험실', 'Blending lab'));
+      await tap(tr('새 배합', 'New blend'));
       await tester.tap(find.byKey(const ValueKey('add-demo-sun')));
       await tester.pumpAndSettle();
       await tap(tr('레시피 저장', 'Save recipe'));
