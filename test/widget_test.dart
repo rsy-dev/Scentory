@@ -29,19 +29,19 @@ void main() {
     expect(find.textContaining('안전성 예측'), findsOneWidget);
     await tester.tap(find.text('도감 둘러보기'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'sun');
+    await tester.enterText(find.byType(TextField), 'bergamot');
     await tester.pumpAndSettle();
-    expect(find.text('가상 햇살 A'), findsOneWidget);
-    expect(find.text('가상 꽃잎 B'), findsNothing);
-    await tester.tap(find.text('가상 햇살 A'));
+    expect(find.text('베르가모트'), findsOneWidget);
+    expect(find.text('레몬'), findsNothing);
+    await tester.tap(find.text('베르가모트'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('fictional-demo-2'), findsOneWidget);
+    expect(find.textContaining('parfica-notes-cc0-c88db557'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.textContaining('UNSPECIFIED'),
+      find.textContaining('CC0 1.0'),
       150,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.textContaining('UNSPECIFIED'), findsOneWidget);
+    expect(find.textContaining('CC0 1.0'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'missing');

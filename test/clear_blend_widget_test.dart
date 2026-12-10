@@ -228,7 +228,11 @@ void main() {
           find.text(english ? 'Sources and reuse rights' : '출처와 사용권'),
         );
         expect(
-          find.textContaining(english ? 'Source text is preserved' : '출처 원문은'),
+          find.textContaining(
+            english
+                ? 'not validated scent or safety predictions'
+                : '검증된 향 또는 안전성 예측이 아닙니다',
+          ),
           findsOneWidget,
         );
         await openClear(tester, label);

@@ -77,24 +77,24 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.widgetWithText(ChoiceChip, 'Top'));
           await tester.pumpAndSettle();
-          await tester.enterText(find.byType(TextField), 'Sun');
+          await tester.enterText(find.byType(TextField), 'bergamot');
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Fictional Sun A'));
+          await tester.tap(find.text('Bergamot'));
           await tester.pumpAndSettle();
           expect(find.textContaining('not a validated scent'), findsOneWidget);
           await tester.scrollUntilVisible(
-            find.textContaining('UNSPECIFIED'),
+            find.textContaining('CC0 1.0'),
             200,
             scrollable: find.byType(Scrollable).first,
           );
-          expect(find.textContaining('UNSPECIFIED'), findsOneWidget);
+          expect(find.textContaining('CC0 1.0'), findsOneWidget);
           await tester.tap(find.byType(BackButton));
           await tester.pumpAndSettle();
           await tester.tap(find.byType(BackButton));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Blending lab'));
           await tester.pumpAndSettle();
-          await tester.tap(find.byKey(const ValueKey('add-demo-sun')));
+          await tester.tap(find.byKey(const ValueKey('add-bergamot')));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Save recipe'));
           await tester.pumpAndSettle();

@@ -90,7 +90,10 @@ void main() {
     await tester.tap(find.text('Settings and privacy'));
     await tester.pumpAndSettle();
     expect(find.text('Privacy notice · Draft'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Pro · Not available'), 200);
+    await tester.scrollUntilVisible(
+      find.textContaining('no charges occur'),
+      200,
+    );
     expect(find.textContaining('no charges occur'), findsOneWidget);
     expect(find.byType(Switch), findsNothing);
     await tester.tap(find.text('한국어'));
