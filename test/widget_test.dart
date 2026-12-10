@@ -22,10 +22,10 @@ void main() {
         child: const ScentoryApp(),
       ),
     );
-    expect(find.widgetWithText(FilledButton, '조향 실험실'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '새 배합'), findsOneWidget);
     expect(find.byType(FilledButton), findsOneWidget);
-    expect(find.widgetWithText(ListTile, '도감 둘러보기'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, '내 레시피'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, '도감 둘러보기'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, '내 레시피'), findsOneWidget);
     expect(find.textContaining('안전성 예측'), findsOneWidget);
     await tester.tap(find.text('도감 둘러보기'));
     await tester.pumpAndSettle();

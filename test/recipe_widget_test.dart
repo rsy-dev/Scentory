@@ -40,7 +40,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Blending lab'));
+      await tester.tap(find.text('New blend'));
       await tester.pumpAndSettle();
       expect(
         tester
