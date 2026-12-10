@@ -1,8 +1,8 @@
 # D23 — documentation progress
 
-Status: **deliverables 1–2 recorded** of [D23_PLAN](D23_PLAN.md). Bilingual disclosure/review-route corrections and stage completion (deliverables 3–4) remain pending. D23 is not complete.
+Status: **deliverables 1–3 recorded** of [D23_PLAN](D23_PLAN.md). Final documentation review and stage completion (deliverable 4) remain pending. D23 is not complete.
 
-The evidence-freeze sections below preserve deliverable 1 at its original baseline. Deliverable 2 has a separate refreshed baseline and validation record at the end.
+The sections below preserve each deliverable at its own baseline. Statements about remaining work in earlier sections describe the status at that time.
 
 ## Deliverable 1 — historical evidence freeze
 
@@ -59,3 +59,19 @@ Refreshed `origin/main` on 2026-12-11 (KST) to `9072c254331a6176cc3f09bfd5f32af4
 Self-review compared English README and Korean current-facing descriptions for the same catalog, uncertainty and provenance boundaries. Local Python link validation passed for 73 Markdown targets and two anchors; the seven-file documentation-only boundary and both frozen bundle hashes matched. `git diff --check` passed. Actual-head hosted checks are recorded in this deliverable's PR. No local app tests/builds were rerun for this Markdown-only change, as allowed by the plan. No new implementation or physical-device acceptance is claimed.
 
 Deliverable 3 must still reconcile PRIVACY and STORE_READINESS; deliverable 4 must review the complete documentation set and record stage completion. The earlier evidence-freeze statement that deliverable 2 was pending is historical. All owner/device/rights/policy/signing/store blockers listed above remain open, including D12–14 and D16. No real ads, external data import, signing, console action or publishing occurred.
+
+## Deliverable 3 — draft disclosures and review route
+
+Refreshed `origin/main` on 2026-12-11 (KST) to `f989538818df3a33effdfc034df8c303807bc490`, the merge of [PR #35](https://github.com/rsy-dev/Scentory/pull/35). Orca worktree/agent inspection showed only this worker listed as working in Scentory; the sole open PR was Draft #29 at `9497efa4c88957bdcb006731207985ccdbabb8c2`. No overlapping active work was observed. #29 remains untouched; its proposed SDK behavior is not described as current main behavior.
+
+| Changed sections | Source-to-claim mapping |
+| --- | --- |
+| PRIVACY Korean/English catalog and session-draft descriptions; maintainer inventory | [Provider](../lib/data/providers.dart), [runtime bundle](../assets/data/real_catalog.json), [D22 provenance](D22_REPORT.md): 54 note names, separate fixtures, editorial additions and unknown measurements. [Home](../lib/presentation/home_screen.dart) clears only the session draft. |
+| STORE_READINESS catalog inventory and bilingual draft listing | Same frozen data and provenance; [engine](../lib/domain/scent_engine.dart) supplies no family profile when contributing intensity is unknown. No new clearance, measurements or efficacy claims. |
+| Proposed store review path | [Routes](../lib/main.dart), home, [blend screen](../lib/presentation/blend_screen.dart) and [Settings](../lib/presentation/settings_screen.dart): existing Bergamot/Orange entries, positive parts, unavailable profile, note shares, save and New blend persistence check. This is a proposed route, not a recorded device test. |
+
+Self-review compared both privacy languages and both listing descriptions for catalog identity, editorial/subjective content, missing measurements, note shares and saved-recipe persistence. Existing local SQLite retention, collection deletion, OS backup/diagnostics, no secure-erasure guarantee, no extra encryption/cloud sync and future-consent boundaries remain intact. No in-app wording change is needed for this documentation correction: its privacy summary already describes local storage rather than a fictional-only catalog.
+
+The policy table remains explicitly dated 2026-11-30; this task did not fetch policy sources, refresh legal requirements, publish policy text or submit declarations. All five owner questions and all manual acceptance rows remain open. D12–14/D16 device acceptance, rights/brand, owner/contact/URLs, age/markets/category, signing/account/production access and artifact/store gates remain unresolved.
+
+Validation: Python inspection passed for 56 local Markdown targets and one anchor, the four-file documentation boundary, both frozen bundle hashes and the Bergamot/Orange records with unknown intensity. `git diff --check` passed. Actual-head hosted checks are recorded in this PR. Local app tests/builds are not rerun for Markdown-only edits, as permitted by D23_PLAN. Deliverable 4 and external reviewer approval remain pending; no complete-stage or release approval is claimed.

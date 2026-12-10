@@ -1,8 +1,8 @@
 # D12–14 store readiness — blocked for distribution
 
-Reviewed 2026-11-30 from official sources and this checkout. This is an engineering checklist and draft review material, not legal approval, submitted declarations, or a promise of acceptance. The product audience remains **all ages, including children**, as confirmed through Orca item #6. No advertising, UMP, tracking, analytics, remote crash reporting or billing SDK is installed or enabled. Test ads are not a revenue source. No real fragrance data or usage limits were added.
+Original policy/engineering review: 2026-11-30. Catalog inventory, draft listing and review route reconciled on 2026-12-11 against main `f989538818df3a33effdfc034df8c303807bc490`; the dated policy table below has not been refreshed or certified by this documentation task. This is an engineering checklist and draft review material, not legal approval, submitted declarations, or a promise of acceptance. The product audience remains **all ages, including children**, as confirmed through Orca item #6. No advertising, UMP, tracking, analytics, remote crash reporting or billing SDK is installed or enabled. Test ads are not a revenue source. The runtime catalog contains 54 real fragrance-note names, not physical raw-material specifications; no safety/usage limits are supplied. Three fictional fixtures remain separately bundled for tests. See [D22 provenance](D22_REPORT.md) for the existing limited source review.
 
-## Current requirements and implementation boundary
+## Requirements recorded on 2026-11-30 and implementation boundary
 
 | Official primary source (checked 2026-11-30) | Requirement relevant to this build | Action / evidence still needed |
 | --- | --- | --- |
@@ -26,8 +26,8 @@ Future ads are blocked until Families compliance, child-directed configuration a
 | --- | --- | --- |
 | Recipe and collection names, parts, source refs, catalog/engine versions, timestamps, membership, optional decorative bottle color | Device SQLite; app CRUD/deletion | App does not transmit to developer. SQLite deletion is not secure erasure. User content is not uploaded or shared socially. |
 | Language preference | SQLite (`ko`, `en`, `system`) | Not consent, age, identity or purchase entitlement. |
-| Search / unsaved blend | Memory | Lost on process termination; no analytics events. |
-| Bundled catalog | Three fictional fixtures, unverified distribution rights | No remote data request, real ingredient evidence or validated output. |
+| Search / unsaved blend | Memory; home New blend clears the session draft only | Lost on process termination; saved recipes persist independently; no analytics events. |
+| Bundled catalog | Runtime: 54 note names in `assets/data/real_catalog.json`; separate three-test-fixture `assets/data/catalog.json` | No remote request or physical raw-material specifications. D22's pinned CC0 review covers only `slug`, `name_en`, `group`; editorial additions are separate. Repository/fixture/asset licensing and final distribution rights remain owner gates. No validated scent/safety output. |
 | Ads, purchases, tracking, account, remote crash reports | Absent | No revenue, purchase restoration or consent flow to declare as implemented. |
 | OS backup/restore and diagnostics | Platform behavior, no custom sync/encryption | Do not promise data never leaves the device or that uninstall erases backups. Validate devices/settings and final artifacts. |
 
@@ -37,11 +37,13 @@ Source Android main manifest has no INTERNET, AD_ID or BILLING permission; debug
 
 Working title: Scentory (brand/trademark and final identity unresolved).
 
-- Korean short description: 가상 재료로 향 프로필을 탐색하고 레시피를 기기에 저장하세요.
-- English short description: Explore fictional scent profiles and save recipes on your device.
-- Description draft: Explore three fictional examples, search in Korean or English, adjust relative parts, view heuristic family profiles and save experiments in local collections. View sources and unknown properties. Examples are not real ingredients; results are not validated scent, safety, manufacturing or efficacy predictions. No account, ads or purchases in this build.
-- Review path: launch → language switch → catalog/search/source detail → blending lab → add Sun/Petal → inspect estimate → add Wood to observe unavailable profile → save → My recipes → edit/delete → Settings and privacy. No review login or paid unlock is required.
-- Screenshots must come from the actual approved release candidate, show fictional/uncertainty labels, use invented local recipe names only, and match both locales and supported device sizes. Do not advertise planned accords, time prediction, real ingredients, PDF export, Pro or ad revenue. Final screenshots/icon/support URL are not supplied here.
+- Korean short description: 향 노트를 가상으로 배합하고 레시피를 기기에 저장하세요.
+- English short description: Virtually blend fragrance notes and save recipes on your device.
+- Korean description draft: 실제 향 노트 이름 54개를 한국어·영어로 검색하고 상대 비율과 노트별 배합 비율을 살펴보며 실험을 기기 내 컬렉션에 저장하세요. 한국어 이름·분류·설명과 선택적 기분 인상은 편집 콘텐츠이며 인상은 주관적입니다. 출처와 미확인 속성을 확인할 수 있습니다. 상대 강도·CAS·휘발성은 미확인이고 현재 도감의 배합은 상대 강도가 없어 향 계열 프로필을 제공하지 않습니다. 노트 비율은 시간 변화 예측이 아닙니다. 노트 이름은 물리적 원료 규격이 아니며 결과는 검증된 향·안전·제조·효능 예측이 아닙니다. 현재 빌드에는 계정·광고·구매가 없습니다.
+- English description draft: Search 54 real fragrance-note names in Korean or English, adjust relative parts, view blend shares by note and save experiments in local collections. Korean names, classifications, descriptions and optional mood impressions are editorial; impressions are subjective. View sources and unknown properties. Relative intensity, CAS and volatility are unknown; blends from the current catalog have no family profile because relative intensity is missing. Note shares are not time predictions. Note names are not physical raw-material specifications; results are not validated scent, safety, manufacturing or efficacy predictions. No account, ads or purchases in this build.
+- Review path (proposed checks, not device acceptance): launch to home → select language (or Settings at large text sizes) → Browse catalog → search Bergamot / 베르가모트 and inspect detail/source/unknown properties → return home → New blend → add Bergamot and Orange / 오렌지 with positive relative parts → confirm unavailable family profile and each contributing note's unknown relative intensity → inspect normalized note shares and the no-time-prediction label → save a named recipe → return home → New blend and confirm empty session draft → My recipes and confirm the saved recipe persists → inspect/edit/delete the saved recipe → Settings and privacy. No review login or paid unlock is required.
+- New blend clears the session draft; it does not delete saved recipes. Deletion, persistence after process termination, backup behavior and native accessibility still require the physical-device checks below and in [D16](D16_PLAN.md).
+- Screenshots must come from the actual approved release candidate, show note-catalog provenance and uncertainty labels, use invented local recipe names only, and match both locales and supported device sizes. Do not advertise planned accords, time prediction, physical raw-material specifications, PDF export, Pro or ad revenue. Final approved release screenshots/icon/support URL are not supplied here; merged launcher artwork alone is not release approval.
 
 ## Owner questions / exact distribution blockers — Orca item #6
 
@@ -50,12 +52,12 @@ The coordinator confirmed these facts are unknown; they are not inferred from ol
 1. What operator/legal entity, privacy/support contact, public policy/support URLs and effective date should the approved bilingual policy use? Who approves its legal wording and retention/backup treatment?
 2. Which rights-confirmed markets may receive the build, which age bands genuinely fit its content, and will Apple Kids Category be selected? Who completes regional children/privacy review, IARC/Apple age questionnaires, and applicable trader declarations?
 3. What final brand, package/bundle IDs, developer account type/date/production access, signing team and agreements apply? Current `com.example.scentory` and Android debug signing are placeholders, not release identities. Credentials must stay out of source and item comments.
-4. Who approves repository/fixture licenses and supplies evidence for any real ingredients? Current unverified fixtures do not satisfy the roadmap's rights gate; no ingredient data should be fabricated to unblock it.
+4. Who approves repository/fixture/asset licenses, final brand and unresolved distribution rights, and supplies evidence for any additional real ingredient data? D22's pinned CC0 field review is not blanket clearance; unverified fixtures still do not satisfy the roadmap's rights gate. No ingredient data should be fabricated to unblock it.
 5. Who supplies physical Android/iOS device QA and final signed archive/AAB audits, screenshots, icons, store metadata approval and console validation? See acceptance matrix below. No submission/release is authorized by a passing debug build.
 
 ## Acceptance matrix
 
-Automated evidence is recorded in [D12_D14_REPORT.md](D12_D14_REPORT.md). Manual rows remain open, not “passed by inspection.”
+Historical D12–14 automated evidence is recorded in [D12_D14_REPORT.md](D12_D14_REPORT.md); its fixture-based results are not a current-candidate acceptance run. Manual rows remain open, not “passed by inspection.”
 
 | Area | Automated regression coverage | Remaining device/release check |
 | --- | --- | --- |
