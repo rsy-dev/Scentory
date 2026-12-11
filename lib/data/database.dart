@@ -114,6 +114,22 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  Future<String> loadAdEligibility() async {
+    final row = await (select(
+      appPreferences,
+    )..where((p) => p.key.equals('ad_eligibility'))).getSingleOrNull();
+    return const {'adult', 'off'}.contains(row?.value) ? row!.value : 'off';
+  }
+
+  Future<void> saveAdEligibility(String value) async {
+    if (!const {'adult', 'off'}.contains(value)) {
+      throw ArgumentError('Unsupported ad eligibility state');
+    }
+    await into(appPreferences).insertOnConflictUpdate(
+      AppPreferencesCompanion.insert(key: 'ad_eligibility', value: value),
+    );
+  }
+
   Stream<List<Recipe>> watchRecipes() => (select(
     recipes,
   )..orderBy([(r) => OrderingTerm.desc(r.updatedAt)])).watch();

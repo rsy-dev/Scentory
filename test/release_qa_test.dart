@@ -134,7 +134,7 @@ void main() {
             200,
           );
           expect(
-            find.textContaining('There is no advertising consent'),
+            find.textContaining('Selecting adult does not establish legal'),
             findsOneWidget,
           );
           expect(find.byType(Switch), findsNothing);

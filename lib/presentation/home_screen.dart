@@ -2,16 +2,56 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+import '../data/ads.dart';
 import 'blend_screen.dart' show blendProvider;
 import 'catalog_screen.dart' show Notice;
 import 'language.dart';
 import 'scentory_theme.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _requestBannerWhenEligible();
+  }
+
+  void _requestBannerWhenEligible() {
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _requestBannerIfEligible(),
+    );
+  }
+
+  void _requestBannerIfEligible() {
+    if (!mounted) return;
+    final controller = ref.read(adsControllerProvider);
+    if (!controller.adultSelected ||
+        !controller.adsEnabled ||
+        controller.banner != null ||
+        controller.readiness != AdReadiness.loading) {
+      return;
+    }
+    final media = MediaQuery.of(context);
+    controller.loadBanner(
+      width: media.size.width.truncate(),
+      orientation: media.orientation,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ads = ref.watch(adsControllerProvider);
+    if (ads.readiness == AdReadiness.loading && ads.adultSelected) {
+      _requestBannerWhenEligible();
+    }
     return Scaffold(
       appBar: ScreenBar(
         scaler: MediaQuery.textScalerOf(context),
@@ -27,87 +67,152 @@ class HomeScreen extends ConsumerWidget {
             const LanguageButton(),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-        children: [
-          const SizedBox(height: 16),
-          Semantics(
-            header: true,
-            child: Text(
-              context.tr('잠깐, 향을\n섞어볼까요?', 'A quiet moment\nto blend a scent.'),
-              style: Theme.of(context).textTheme.headlineMedium
-                  ?.copyWith(height: 1.12, fontWeight: FontWeight.w700),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(context.tr('천천히 골라도 괜찮아요.', 'Take your time exploring.')),
-          const SizedBox(height: 12),
-          const _QuietBloom(),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () {
-              ref.read(blendProvider.notifier).clear();
-              context.go('/blend');
-            },
-            key: const ValueKey('home-blending-lab'),
-            icon: const Icon(Icons.add_rounded),
-            label: Text(context.tr('새 배합', 'New blend')),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              backgroundColor: const Color(0xFFC7D3B0),
-              foregroundColor: const Color(0xFF27302B),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-              textStyle: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700, fontSize: 16),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Builder(
-            builder: (context) {
-              final actions = [
-                _HomeAction(
-                  icon: Icons.search_rounded,
-                  label: context.tr('도감 둘러보기', 'Browse catalog'),
-                  onPressed: () => context.go('/catalog'),
-                ),
-                _HomeAction(
-                  icon: Icons.bookmark_border_rounded,
-                  label: context.tr('내 레시피', 'My recipes'),
-                  onPressed: () => context.go('/recipes'),
-                ),
-              ];
-              if (MediaQuery.textScalerOf(context).scale(14) > 18) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [actions[0], const SizedBox(height: 8), actions[1]],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 children: [
-                  Expanded(child: actions[0]),
-                  const SizedBox(width: 8),
-                  Expanded(child: actions[1]),
+                  const SizedBox(height: 16),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      context.tr(
+                        '잠깐, 향을\n섞어볼까요?',
+                        'A quiet moment\nto blend a scent.',
+                      ),
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(height: 1.12, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    context.tr('천천히 골라도 괜찮아요.', 'Take your time exploring.'),
+                  ),
+                  const SizedBox(height: 12),
+                  const _QuietBloom(),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () {
+                      ref.read(blendProvider.notifier).clear();
+                      context.go('/blend');
+                    },
+                    key: const ValueKey('home-blending-lab'),
+                    icon: const Icon(Icons.add_rounded),
+                    label: Text(context.tr('새 배합', 'New blend')),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(54),
+                      backgroundColor: const Color(0xFFC7D3B0),
+                      foregroundColor: const Color(0xFF27302B),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      textStyle: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700, fontSize: 16),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Builder(
+                    builder: (context) {
+                      final actions = [
+                        _HomeAction(
+                          icon: Icons.search_rounded,
+                          label: context.tr('도감 둘러보기', 'Browse catalog'),
+                          onPressed: () => context.go('/catalog'),
+                        ),
+                        _HomeAction(
+                          icon: Icons.bookmark_border_rounded,
+                          label: context.tr('내 레시피', 'My recipes'),
+                          onPressed: () => context.go('/recipes'),
+                        ),
+                      ];
+                      if (MediaQuery.textScalerOf(context).scale(14) > 18) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            actions[0],
+                            const SizedBox(height: 8),
+                            actions[1],
+                          ],
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: actions[0]),
+                          const SizedBox(width: 8),
+                          Expanded(child: actions[1]),
+                        ],
+                      );
+                    },
+                  ),
+                  if (MediaQuery.textScalerOf(context).scale(14) > 28)
+                    const Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: LanguageButton(),
+                    ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () => context.go('/settings'),
+                      icon: const Icon(Icons.settings_outlined, size: 18),
+                      label: Text(
+                        context.tr('설정 및 개인정보', 'Settings and privacy'),
+                      ),
+                    ),
+                  ),
+                  const Notice(),
                 ],
-              );
-            },
-          ),
-          if (MediaQuery.textScalerOf(context).scale(14) > 28)
-            const Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: LanguageButton(),
+              ),
             ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: () => context.go('/settings'),
-              icon: const Icon(Icons.settings_outlined, size: 18),
-              label: Text(context.tr('설정 및 개인정보', 'Settings and privacy')),
+            _HomeAdSlot(controller: ads),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeAdSlot extends StatelessWidget {
+  const _HomeAdSlot({required this.controller});
+
+  final AdsController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = controller.bannerSize;
+    final banner = controller.banner;
+    // The fixed slot reserves space before/while loading and collapses cleanly
+    // on no-fill, error, ineligible, and consent-off states.
+    if (banner == null || size == null || !controller.adsEnabled) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
+      color: Theme.of(context).colorScheme.surface,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            label: context.tr('광고', 'Advertisement'),
+            child: Text(
+              context.tr('광고', 'Advertisement'),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
-          const Notice(),
+          SizedBox(
+            width: size.width.toDouble(),
+            height: size.height.toDouble(),
+            child: AdWidget(
+              key: const ValueKey('home-adaptive-banner'),
+              ad: banner,
+            ),
+          ),
         ],
       ),
     );
