@@ -283,6 +283,16 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text(tr('내 레시피', 'My recipes')));
           await tester.pumpAndSettle();
+          // The initial recipe stream is asynchronous; wait for its first DB
+          // snapshot before asserting the saved row on this constrained view.
+          await tester.runAsync(() => db.watchRecipes().first);
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            find.textContaining(
+              tr('장식용 병 색상: 보라', 'Decorative bottle color: Violet'),
+            ),
+            100,
+          );
           expect(
             find.textContaining(
               tr('장식용 병 색상: 보라', 'Decorative bottle color: Violet'),

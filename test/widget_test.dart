@@ -26,7 +26,13 @@ void main() {
     expect(find.byType(FilledButton), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, '도감 둘러보기'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, '내 레시피'), findsOneWidget);
+    expect(find.textContaining('안전성 예측'), findsNothing);
+    await tester.tap(find.text('새 배합'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.textContaining('안전성 예측'), 150);
     expect(find.textContaining('안전성 예측'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('도감 둘러보기'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'bergamot');

@@ -32,7 +32,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('My recipes'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Create collection'));
+      await tester.tap(find.byTooltip('Create collection'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('bottle-color-none')), findsNothing);
       await tester.enterText(find.byType(TextFormField), 'Experiments');
@@ -90,7 +90,20 @@ void main() {
       await tester.tap(find.text('삭제'));
       await tester.pumpAndSettle();
       expect(await db.select(db.recipes).get(), isEmpty);
-      await tester.tap(find.byTooltip('컬렉션 삭제'));
+      final collectionsTitle = find.text('Collections').evaluate().isNotEmpty
+          ? 'Collections'
+          : '컬렉션 관리';
+      await tester.ensureVisible(find.text(collectionsTitle));
+      await tester.tap(find.text(collectionsTitle));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => db.watchCollections().first);
+      await tester.pumpAndSettle();
+      final deleteCollectionTooltip =
+          find.byTooltip('Delete collection').evaluate().isNotEmpty
+          ? 'Delete collection'
+          : '컬렉션 삭제';
+      await tester.ensureVisible(find.byTooltip(deleteCollectionTooltip));
+      await tester.tap(find.byTooltip(deleteCollectionTooltip));
       await tester.pumpAndSettle();
       expect(find.textContaining('레시피는 미분류'), findsOneWidget);
       await tester.tap(find.text('삭제'));
