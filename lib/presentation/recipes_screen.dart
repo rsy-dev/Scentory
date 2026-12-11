@@ -13,6 +13,7 @@ import 'blend_screen.dart';
 import 'bottle_color.dart';
 import 'language.dart';
 import 'scentory_theme.dart';
+import 'scentory_visuals.dart';
 
 String localId() =>
     '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
@@ -207,6 +208,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       await ref
           .read(databaseProvider)
           .saveCollection(collection?.id ?? localId(), result.$1);
+      ref.invalidate(collectionsProvider);
     } catch (_) {
       if (mounted) storageError(context);
     }
@@ -214,31 +216,41 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: ScreenBar(
-      scaler: MediaQuery.textScalerOf(context),
-      title: context.tr('내 레시피', 'My recipes'),
+    appBar: ScentoryHeader(
       leading: BackButton(onPressed: () => context.go('/')),
-      actions: const [LanguageButton()],
+      actions: [
+        const LanguageButton(),
+        RoundActionButton(
+          tooltip: context.tr('컬렉션 만들기', 'Create collection'),
+          icon: Icons.create_new_folder_outlined,
+          onPressed: () => collection(),
+        ),
+      ],
     ),
+    bottomNavigationBar: const ScentoryNavigation(selected: 2),
     body: ListView(
-      padding: screenPadding,
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
       children: [
-        Guidance(
-          context.tr(
-            '기기에만 저장 · 휴리스틱 탐색용',
-            'Saved on this device · Heuristic exploration',
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                context.tr('내 레시피', 'My recipes'),
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => context.go('/blend'),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(context.tr('새 배합', 'New')),
+            ),
+          ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
         Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: OutlinedButton.icon(
-            onPressed: () => collection(),
-            icon: const Icon(Icons.create_new_folder_outlined),
-            label: Text(context.tr('컬렉션 만들기', 'Create collection')),
-          ),
+          alignment: AlignmentDirectional.center,
+          child: BottleArtwork(width: 56, height: 72),
         ),
-        const SizedBox(height: 12),
         ref
             .watch(collectionsProvider)
             .when(
@@ -277,52 +289,61 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     ],
                   ),
                   if (collections.isNotEmpty) const SizedBox(height: 8),
-                  for (final c in collections)
-                    Card(
-                      child: ListTile(
-                        title: Text(c.name),
-                        trailing: Wrap(
-                          children: [
-                            IconButton(
-                              tooltip: context.tr(
-                                '컬렉션 이름 변경',
-                                'Rename collection',
-                              ),
-                              icon: const Icon(Icons.edit),
-                              onPressed: () => collection(c),
+                  if (collections.isNotEmpty)
+                    ExpansionTile(
+                      tilePadding: EdgeInsets.zero,
+                      title: Text(context.tr('컬렉션 관리', 'Collections')),
+                      children: [
+                        for (final c in collections)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(c.name),
+                            trailing: Wrap(
+                              children: [
+                                IconButton(
+                                  tooltip: context.tr(
+                                    '컬렉션 이름 변경',
+                                    'Rename collection',
+                                  ),
+                                  icon: const Icon(Icons.edit),
+                                  onPressed: () => collection(c),
+                                ),
+                                IconButton(
+                                  tooltip: context.tr(
+                                    '컬렉션 삭제',
+                                    'Delete collection',
+                                  ),
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: () async {
+                                    if (!await confirmDelete(
+                                          context,
+                                          context.tr(
+                                            '컬렉션만 삭제합니다. 레시피는 미분류로 유지됩니다.',
+                                            'Delete only this collection. Recipes will remain unfiled.',
+                                          ),
+                                        ) ||
+                                        !mounted) {
+                                      return;
+                                    }
+                                    try {
+                                      await ref
+                                          .read(databaseProvider)
+                                          .deleteCollection(c.id);
+                                      ref.invalidate(collectionsProvider);
+                                      if (mounted && filter == c.id) {
+                                        setState(() => filter = null);
+                                      }
+                                    } catch (_) {
+                                      if (context.mounted) {
+                                        storageError(context);
+                                      }
+                                    }
+                                  },
+                                ),
+                              ],
                             ),
-                            IconButton(
-                              tooltip: context.tr(
-                                '컬렉션 삭제',
-                                'Delete collection',
-                              ),
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () async {
-                                if (!await confirmDelete(
-                                      context,
-                                      context.tr(
-                                        '컬렉션만 삭제합니다. 레시피는 미분류로 유지됩니다.',
-                                        'Delete only this collection. Recipes will remain unfiled.',
-                                      ),
-                                    ) ||
-                                    !mounted) {
-                                  return;
-                                }
-                                try {
-                                  await ref
-                                      .read(databaseProvider)
-                                      .deleteCollection(c.id);
-                                  if (mounted && filter == c.id) {
-                                    setState(() => filter = null);
-                                  }
-                                } catch (_) {
-                                  if (context.mounted) storageError(context);
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
+                          ),
+                      ],
                     ),
                 ],
               ),
@@ -373,18 +394,42 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                         ),
                       ),
                     for (final r in visible)
-                      Card(
-                        child: ListTile(
-                          title: Text(r.name),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                      InkWell(
+                        onTap: () => context.push('/recipes/${r.id}'),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 9),
+                          child: Row(
                             children: [
-                              Text(r.dataVersion),
-                              BottleColorLabel(token: r.bottleColor),
+                              BottleArtwork(
+                                token: r.bottleColor,
+                                width: 48,
+                                height: 62,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      r.name,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      r.dataVersion,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall,
+                                    ),
+                                    BottleColorLabel(token: r.bottleColor),
+                                  ],
+                                ),
+                              ),
+                              const Icon(Icons.chevron_right_rounded),
                             ],
                           ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => context.push('/recipes/${r.id}'),
                         ),
                       ),
                   ],

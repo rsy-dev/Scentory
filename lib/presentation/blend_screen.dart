@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +13,7 @@ import '../domain/scent_engine.dart';
 import 'catalog_screen.dart';
 import 'language.dart';
 import 'scentory_theme.dart';
+import 'scentory_visuals.dart';
 
 class BlendDraft extends Notifier<Map<String, double>> {
   @override
@@ -101,12 +104,11 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: ScreenBar(
-      scaler: MediaQuery.textScalerOf(context),
-      title: context.tr('조향 실험실', 'Blending lab'),
+    appBar: ScentoryHeader(
       leading: BackButton(onPressed: () => context.go('/')),
       actions: const [LanguageButton()],
     ),
+    bottomNavigationBar: const ScentoryNavigation(selected: 2),
     body: ref
         .watch(catalogProvider)
         .when(
@@ -117,130 +119,425 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
             final parts = ref.watch(blendProvider);
             final draft = ref.read(blendProvider.notifier);
             final profile = estimateProfile(catalog, parts);
+            final availableIngredients = catalog.ingredients
+                .where((ingredient) => !parts.containsKey(ingredient.id))
+                .toList();
             return ListView(
-              padding: screenPadding,
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                Row(
                   children: [
-                    Text(
-                      widget.stored == null
-                          ? context.tr('새 배합', 'New blend')
-                          : context.tr('레시피 편집', 'Edit recipe'),
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    FilledButton.icon(
-                      onPressed:
-                          saving ||
-                              parts.isEmpty ||
-                              !parts.values.any((v) => v > 0)
-                          ? null
-                          : () => save(catalog, Map.of(parts)),
-                      icon: const Icon(Icons.save_outlined),
-                      label: Text(context.tr('레시피 저장', 'Save recipe')),
+                    Expanded(
+                      child: Text(
+                        widget.stored == null
+                            ? context.tr('새 배합', 'New blend')
+                            : context.tr('레시피 편집', 'Edit blend'),
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Guidance(
-                  context.tr(
-                    '저장 버튼으로 기기에 보관하세요. 마지막 유효 입력값을 저장합니다.\n상대 비율 0–100; 농도나 제조량이 아닙니다. 합계는 자동으로 100%로 표시됩니다.',
-                    'Use Save to keep this blend on your device. Saves the last valid input values.\nRelative parts 0–100; not concentrations or manufacturing amounts. Shares are automatically normalized to 100%.',
+                const SizedBox(height: 6),
+                FilledButton.icon(
+                  onPressed:
+                      saving || parts.isEmpty || !parts.values.any((v) => v > 0)
+                      ? null
+                      : () => save(catalog, Map.of(parts)),
+                  icon: const Icon(Icons.bookmark_add_outlined, size: 19),
+                  label: Text(context.tr('레시피 저장', 'Save recipe')),
+                ),
+                if (parts.isNotEmpty)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      onPressed: saving ? null : confirmClear,
+                      child: Text(context.tr('배합 비우기', 'Clear blend')),
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                LayoutBuilder(
+                  builder: (context, constraints) => Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final ingredient in availableIngredients.take(4))
+                        SizedBox(
+                          width: math.min(132, constraints.maxWidth),
+                          child: OutlinedButton(
+                            key: ValueKey('add-${ingredient.id}'),
+                            onPressed: () => draft.set(ingredient.id, 1),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                ScentGlyph(
+                                  family:
+                                      ingredient
+                                          .familyWeights
+                                          .keys
+                                          .firstOrNull ??
+                                      '',
+                                  size: 28,
+                                ),
+                                const SizedBox(width: 5),
+                                Expanded(
+                                  child: Text(
+                                    context.tr(
+                                      ingredient.nameKo,
+                                      ingredient.nameEn,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                SectionTitle(context.tr('향료 추가', 'Add ingredients')),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final ingredient in catalog.ingredients.where(
-                      (ingredient) => !parts.containsKey(ingredient.id),
-                    ))
-                      OutlinedButton.icon(
-                        key: ValueKey('add-${ingredient.id}'),
-                        onPressed: () => draft.set(ingredient.id, 1),
-                        icon: const Icon(Icons.add_rounded),
-                        label: Text(
-                          context.tr(ingredient.nameKo, ingredient.nameEn),
-                        ),
-                      ),
-                  ],
+                const SizedBox(height: 6),
+                OutlinedButton.icon(
+                  onPressed: () => context.go('/catalog'),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(context.tr('향료 더 찾아보기', 'Explore all notes')),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(46),
+                  ),
                 ),
                 const SizedBox(height: 12),
+                _BlendArtwork(catalog: catalog, profile: profile),
+                Text(
+                  '${ScentProfile.engineVersion} · ${profile.catalogVersion}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+                if (!parts.values.any((value) => value > 0))
+                  Guidance(
+                    context.tr(
+                      '분석 불가: 향료를 추가하고 0보다 큰 비율을 입력하세요.',
+                      'Unavailable: add an ingredient with positive parts.',
+                    ),
+                  ),
+                const SizedBox(height: 6),
                 for (final i in catalog.ingredients.where(
                   (i) => parts.containsKey(i.id),
                 ))
-                  Card(
+                  _IngredientControl(
+                    key: ValueKey('parts-${i.id}'),
+                    ingredient: i,
+                    value: parts[i.id]!,
+                    normalized: profile.blend[i.id] ?? 0,
+                    onChanged: (value) => draft.set(i.id, value),
+                    onRemove: () => draft.remove(i.id),
+                    onSource: () => context.push('/catalog/${i.id}'),
+                  ),
+                if (parts.isEmpty)
+                  Center(
                     child: Padding(
-                      padding: panelPadding,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.tr(i.nameKo, i.nameEn),
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          Text(
-                            context.tr(
-                              '정규화 비율: ${((profile.blend[i.id] ?? 0) * 100).toStringAsFixed(1)}%',
-                              'Normalized share: ${((profile.blend[i.id] ?? 0) * 100).toStringAsFixed(1)}%',
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          PartsInput(
-                            key: ValueKey('parts-${i.id}'),
-                            value: parts[i.id]!,
-                            name: context.tr(i.nameKo, i.nameEn),
-                            onChanged: (v) => draft.set(i.id, v),
-                          ),
-                          Slider(
-                            value: parts[i.id]!,
-                            min: 0,
-                            max: 100,
-                            divisions: 100,
-                            label:
-                                '${context.tr(i.nameKo, i.nameEn)}: ${parts[i.id]}',
-                            semanticFormatterCallback: (v) =>
-                                '${context.tr(i.nameKo, i.nameEn)}: $v ${context.tr('상대 비율', 'parts')}',
-                            onChanged: (v) => draft.set(i.id, v),
-                          ),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              TextButton(
-                                onPressed: () =>
-                                    context.push('/catalog/${i.id}'),
-                                child: Text(context.tr('출처 보기', 'View source')),
-                              ),
-                              TextButton(
-                                key: ValueKey('remove-${i.id}'),
-                                onPressed: () => draft.remove(i.id),
-                                child: Text(context.tr('삭제', 'Remove')),
-                              ),
-                            ],
-                          ),
-                        ],
+                      padding: const EdgeInsets.all(28),
+                      child: Text(
+                        context.tr(
+                          '향료를 더해 조합을 시작해 보세요.',
+                          'Add a note to begin your blend.',
+                        ),
                       ),
                     ),
                   ),
-                if (parts.isNotEmpty)
-                  TextButton(
-                    onPressed: saving ? null : confirmClear,
-                    child: Text(context.tr('배합 비우기', 'Clear blend')),
+                ExpansionTile(
+                  initiallyExpanded: true,
+                  tilePadding: EdgeInsets.zero,
+                  title: Text(
+                    context.tr('비율 정보와 출처', 'Share details and sources'),
                   ),
-                Card(
-                  child: Padding(
-                    padding: panelPadding,
-                    child: ProfileView(catalog: catalog, profile: profile),
-                  ),
+                  children: [
+                    if (profile.blend.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: ProfileView(catalog: catalog, profile: profile),
+                      ),
+                    Notice(showDemoLabel: true),
+                  ],
                 ),
-                const Notice(showDemoLabel: false),
+                Notice(showDemoLabel: false),
               ],
             );
           },
         ),
+  );
+}
+
+class _BlendArtwork extends StatelessWidget {
+  const _BlendArtwork({required this.catalog, required this.profile});
+  final Catalog catalog;
+  final ScentProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final notes = <String, double>{};
+    for (final ingredient in catalog.ingredients) {
+      final share = profile.blend[ingredient.id] ?? 0;
+      if (share > 0) {
+        notes.update(
+          ingredient.note,
+          (value) => value + share,
+          ifAbsent: () => share,
+        );
+      }
+    }
+    final entries = notes.entries.toList()
+      ..sort(
+        (a, b) => [
+          'top',
+          'middle',
+          'base',
+        ].indexOf(a.key).compareTo(['top', 'middle', 'base'].indexOf(b.key)),
+      );
+    final colors = [scentoryCoral, scentoryLilac, scentoryBlue];
+    return Column(
+      children: [
+        SizedBox(
+          height: 220,
+          child: Center(
+            child: Semantics(
+              image: true,
+              label: entries.isEmpty
+                  ? context.tr(
+                      '배합 그래픽. 향료를 추가하세요.',
+                      'Blend graphic. Add a note to begin.',
+                    )
+                  : context.tr('노트별 전체 배합 비율', 'Whole-blend shares by note'),
+              child: ExcludeSemantics(
+                child: SizedBox.square(
+                  dimension: 206,
+                  child: CustomPaint(
+                    painter: _BlendRingPainter(
+                      entries.map((entry) => entry.value).toList(),
+                      colors,
+                    ),
+                    child: Center(
+                      child: Container(
+                        width: 106,
+                        height: 106,
+                        decoration: const BoxDecoration(
+                          color: scentoryWarmWhite,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Center(child: _BlendFlower()),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (entries.isNotEmpty)
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 16,
+            runSpacing: 6,
+            children: [
+              for (var i = 0; i < entries.length; i++)
+                Semantics(
+                  label:
+                      '${context.label(entries[i].key)} ${(entries[i].value * 100).toStringAsFixed(1)}%',
+                  child: ExcludeSemantics(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: colors[i % colors.length],
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            '${context.label(entries[i].key)}  ${(entries[i].value * 100).round()}%',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        const SizedBox(height: 5),
+        Text(
+          context.tr(
+            '전체 배합 비율 · 향 예측 아님',
+            'Whole-blend shares · Not a scent prediction',
+          ),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+class _BlendRingPainter extends CustomPainter {
+  const _BlendRingPainter(this.values, this.colors);
+  final List<double> values;
+  final List<Color> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final track = Paint()
+      ..color = scentoryLine
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 18;
+    canvas.drawCircle(rect.center, size.width * .39, track);
+    if (values.isEmpty) return;
+    var start = -math.pi / 2;
+    final total = values.fold<double>(0, (sum, value) => sum + value);
+    for (var i = 0; i < values.length; i++) {
+      final sweep = values[i] / total * math.pi * 2;
+      canvas.drawArc(
+        rect.deflate(size.width * .11),
+        start,
+        math.max(0, sweep - .025),
+        false,
+        Paint()
+          ..color = colors[i % colors.length]
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 18
+          ..strokeCap = StrokeCap.round,
+      );
+      start += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BlendRingPainter oldDelegate) =>
+      oldDelegate.values != values || oldDelegate.colors != colors;
+}
+
+class _BlendFlower extends StatelessWidget {
+  const _BlendFlower();
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: const Size(68, 68), painter: _BlendFlowerPainter());
+}
+
+class _BlendFlowerPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final paint = Paint()..color = scentorySage;
+    for (var i = 0; i < 7; i++) {
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(i * math.pi * 2 / 7);
+      canvas.drawOval(const Rect.fromLTRB(-5, -27, 5, -3), paint);
+      canvas.restore();
+    }
+    canvas.drawCircle(center, 4, Paint()..color = scentoryCoral);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _IngredientControl extends StatelessWidget {
+  const _IngredientControl({
+    super.key,
+    required this.ingredient,
+    required this.value,
+    required this.normalized,
+    required this.onChanged,
+    required this.onRemove,
+    required this.onSource,
+  });
+  final Ingredient ingredient;
+  final double value;
+  final double normalized;
+  final ValueChanged<double> onChanged;
+  final VoidCallback onRemove;
+  final VoidCallback onSource;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            ScentGlyph(
+              family: ingredient.familyWeights.keys.firstOrNull ?? '',
+              size: 40,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr(ingredient.nameKo, ingredient.nameEn),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(
+                    '${context.label(ingredient.note)} · ${(normalized * 100).round()}%',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              key: ValueKey('remove-${ingredient.id}'),
+              tooltip: context.tr('제외', 'Remove'),
+              onPressed: onRemove,
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: Slider(
+                value: value,
+                min: 0,
+                max: 100,
+                divisions: 100,
+                label:
+                    '${context.tr(ingredient.nameKo, ingredient.nameEn)}: ${value.toStringAsFixed(1)}',
+                semanticFormatterCallback: (v) =>
+                    '${context.tr(ingredient.nameKo, ingredient.nameEn)}: $v ${context.tr('상대 비율', 'parts')}',
+                onChanged: onChanged,
+              ),
+            ),
+            SizedBox(
+              width: 62,
+              child: PartsInput(
+                value: value,
+                name: context.tr(ingredient.nameKo, ingredient.nameEn),
+                onChanged: onChanged,
+              ),
+            ),
+          ],
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: onSource,
+            child: Text(context.tr('출처와 정보', 'Source and details')),
+          ),
+        ),
+        const Divider(height: 1),
+      ],
+    ),
   );
 }
 

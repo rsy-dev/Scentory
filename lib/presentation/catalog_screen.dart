@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
 import '../domain/catalog.dart';
+import 'blend_screen.dart' show blendProvider;
 import 'language.dart';
 import 'scentory_theme.dart';
+import 'scentory_visuals.dart';
 
 class Notice extends StatelessWidget {
   const Notice({this.showDemoLabel = false, super.key});
@@ -60,9 +62,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: ScreenBar(
-      scaler: MediaQuery.textScalerOf(context),
-      title: context.tr('향료 도감', 'Ingredient catalog'),
+    appBar: ScentoryHeader(
       leading: BackButton(onPressed: () => context.go('/')),
       actions: const [LanguageButton()],
     ),
@@ -81,99 +81,78 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     .toSet()
                     .toList()
                   ..sort();
-            final notes = catalog.ingredients.map((i) => i.note).toSet();
+            final notes =
+                catalog.ingredients.map((i) => i.note).toSet().toList()..sort();
             return ListView(
-              padding: screenPadding,
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
               children: [
-                // Keep search mounted while navigating the related filters.
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextField(
-                      key: const ValueKey('catalog-search'),
-                      controller: searchController,
-                      decoration: InputDecoration(
-                        labelText: context.tr('이름 검색', 'Search'),
-                        prefixIcon: const Icon(Icons.search),
-                      ),
-                      onChanged: (value) => setState(() => query = value),
-                    ),
-                    const SizedBox(height: 12),
-                    Guidance(
-                      context.tr(
-                        '노트와 계열은 탐색용 분류입니다. 느낌은 사람마다 다를 수 있어요.',
-                        'Notes and families are for exploration. Impressions vary from person to person.',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SectionTitle(context.tr('계열 필터', 'Family filter')),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        ChoiceChip(
-                          label: Text(context.tr('모든 계열', 'All families')),
-                          selected: family == null,
-                          onSelected: (_) => setState(() => family = null),
-                        ),
-                        for (final name in families)
-                          ChoiceChip(
-                            label: Text(context.label(name)),
-                            selected: family == name,
-                            onSelected: (selected) =>
-                                setState(() => family = selected ? name : null),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    SectionTitle(context.tr('노트 필터', 'Note filter')),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        ChoiceChip(
-                          label: Text(context.tr('모든 노트', 'All notes')),
-                          selected: note == null,
-                          onSelected: (_) => setState(() => note = null),
-                        ),
-                        for (final value in notes)
-                          ChoiceChip(
-                            label: Text(context.label(value)),
-                            selected: note == value,
-                            onSelected: (selected) =>
-                                setState(() => note = selected ? value : null),
-                          ),
-                      ],
-                    ),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton(
-                        onPressed:
-                            query.isEmpty && family == null && note == null
-                            ? null
-                            : () => setState(() {
-                                searchController.clear();
-                                query = '';
-                                family = null;
-                                note = null;
-                              }),
-                        child: Text(context.tr('필터 초기화', 'Clear filters')),
-                      ),
-                    ),
-                  ],
+                Text(
+                  context.tr('향료 노트', 'Scent notes'),
+                  style: Theme.of(context).textTheme.headlineSmall,
                 ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const ValueKey('catalog-search'),
+                  controller: searchController,
+                  decoration: InputDecoration(
+                    hintText: context.tr('향료 검색', 'Search notes'),
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: context.tr('검색 지우기', 'Clear search'),
+                            onPressed: () => setState(() {
+                              searchController.clear();
+                              query = '';
+                            }),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                  ),
+                  onChanged: (value) => setState(() => query = value),
+                ),
+                const SizedBox(height: 12),
+                _FilterStrip(
+                  label: context.tr('계열 필터', 'Family filter'),
+                  selected: family,
+                  values: families,
+                  allLabel: context.tr('모든 계열', 'All families'),
+                  onChanged: (value) => setState(() => family = value),
+                ),
+                _FilterStrip(
+                  label: context.tr('노트 필터', 'Note filter'),
+                  selected: note,
+                  values: notes,
+                  allLabel: context.tr('모든 노트', 'All notes'),
+                  onChanged: (value) => setState(() => note = value),
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: query.isEmpty && family == null && note == null
+                        ? null
+                        : () => setState(() {
+                            searchController.clear();
+                            query = '';
+                            family = null;
+                            note = null;
+                          }),
+                    child: Text(context.tr('필터 초기화', 'Clear filters')),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Semantics(
                   liveRegion: true,
-                  child: SectionTitle(
+                  child: Text(
                     context.tr(
                       '${results.length}개 항목',
                       results.length == 1
                           ? '1 item'
                           : '${results.length} items',
                     ),
+                    style: Theme.of(context).textTheme.labelMedium,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 if (results.isEmpty)
                   Text(
                     context.tr(
@@ -182,45 +161,98 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     ),
                   ),
                 for (final i in results)
-                  Card(
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: _familyColor(
-                          i.familyWeights.keys.isEmpty
-                              ? null
-                              : i.familyWeights.keys.first,
-                        ),
-                        child: Icon(
-                          _familyIcon(
-                            i.familyWeights.keys.isEmpty
-                                ? null
-                                : i.familyWeights.keys.first,
-                          ),
-                          // Family badges keep their pale fill in both themes.
-                          color: const Color(0xFF27302B),
-                          size: 20,
-                        ),
-                      ),
-                      title: Text(context.tr(i.nameKo, i.nameEn)),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  InkWell(
+                    onTap: () => context.go('/catalog/${i.id}'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Row(
                         children: [
-                          Text(
-                            '${i.familyWeights.keys.map(context.label).join(' · ')} · ${context.label(i.note)}',
+                          ScentGlyph(
+                            family: i.familyWeights.keys.firstOrNull ?? '',
+                            size: 46,
                           ),
-                          if (i.moodTag != null) _MoodTag(tag: i.moodTag!),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  context.tr(i.nameKo, i.nameEn),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '${i.familyWeights.keys.map(context.label).join(' · ')}  /  ${context.label(i.note)}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: context.tr('배합에 추가', 'Add to blend'),
+                            onPressed: () {
+                              ref.read(blendProvider.notifier).set(i.id, 1);
+                              context.go('/blend');
+                            },
+                            icon: const Icon(Icons.add_rounded),
+                          ),
                         ],
                       ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.go('/catalog/${i.id}'),
                     ),
                   ),
                 const SizedBox(height: 12),
-                const Notice(showDemoLabel: false),
               ],
             );
           },
         ),
+  );
+}
+
+class _FilterStrip extends StatelessWidget {
+  const _FilterStrip({
+    required this.label,
+    required this.selected,
+    required this.values,
+    required this.allLabel,
+    required this.onChanged,
+  });
+  final String label;
+  final String? selected;
+  final List<String> values;
+  final String allLabel;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 5),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.labelSmall),
+        const SizedBox(height: 2),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final value in <String?>[null, ...values])
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: ChoiceChip(
+                    label: Text(
+                      value == null ? allLabel : context.label(value),
+                    ),
+                    selected: selected == value,
+                    onSelected: (selected) =>
+                        onChanged(selected ? value : null),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
   );
 }
 
@@ -253,20 +285,6 @@ class _MoodTag extends StatelessWidget {
     );
   }
 }
-
-Color _familyColor(String? family) => switch (family) {
-  '시트러스' => const Color(0xFFF2E3B1),
-  '플로럴' => const Color(0xFFE8DDEA),
-  '우디' => const Color(0xFFDCE4D1),
-  _ => const Color(0xFFE4E9DF),
-};
-
-IconData _familyIcon(String? family) => switch (family) {
-  '시트러스' => Icons.wb_sunny_outlined,
-  '플로럴' => Icons.local_florist_outlined,
-  '우디' => Icons.park_outlined,
-  _ => Icons.spa_outlined,
-};
 
 class CatalogError extends StatelessWidget {
   const CatalogError({required this.onRetry, super.key});
