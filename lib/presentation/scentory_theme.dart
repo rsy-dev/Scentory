@@ -3,90 +3,209 @@ import 'package:go_router/go_router.dart';
 
 import 'language.dart';
 
-const screenPadding = EdgeInsets.fromLTRB(20, 12, 20, 28);
+const scentoryInk = Color(0xFF27302B);
+const scentoryPaper = Color(0xFFF5F1E8);
+const scentorySage = Color(0xFFC7D3B0);
+const scentoryMuted = Color(0xFF60685B);
+const scentoryLine = Color(0xFFE1DFD4);
+const scentoryWarmWhite = Color(0xFFFFFDF7);
+const scentoryCoral = Color(0xFFD99473);
+const scentoryLilac = Color(0xFFC7B8CC);
+const scentoryBlue = Color(0xFFA7C5BC);
+
+const screenPadding = EdgeInsets.fromLTRB(20, 10, 20, 20);
 const panelPadding = EdgeInsets.all(16);
 
 ThemeData scentoryTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final colors =
       ColorScheme.fromSeed(
-        seedColor: const Color(0xFF718650),
+        seedColor: const Color(0xFF718E4C),
         brightness: brightness,
       ).copyWith(
-        surface: dark ? const Color(0xFF1D211D) : const Color(0xFFF5F1E8),
-        onSurface: dark ? const Color(0xFFF0F0E8) : const Color(0xFF27302B),
-        onSurfaceVariant: dark
-            ? const Color(0xFFDAC6B1)
-            : const Color(0xFF62695F),
-        surfaceContainerLow: dark
-            ? const Color(0xFF271F19)
-            : const Color(0xFFFFFDF7),
-        outlineVariant: dark
-            ? const Color(0xFF584A3E)
-            : const Color(0xFFDFD2C3),
+        primary: dark ? const Color(0xFFC7D3B0) : const Color(0xFF536A3B),
+        onPrimary: dark ? scentoryInk : Colors.white,
+        secondary: dark ? const Color(0xFFDCA98E) : const Color(0xFF8A634D),
+        surface: dark ? const Color(0xFF202722) : scentoryPaper,
+        onSurface: dark ? const Color(0xFFF0F0E8) : scentoryInk,
+        onSurfaceVariant: dark ? const Color(0xFFD2D4C8) : scentoryMuted,
+        surfaceContainerLow: dark ? const Color(0xFF292F29) : scentoryWarmWhite,
+        surfaceContainer: dark
+            ? const Color(0xFF30362F)
+            : const Color(0xFFE8E8DD),
+        outline: dark ? const Color(0xFF6F776C) : const Color(0xFFCCCBBE),
+        outlineVariant: dark ? const Color(0xFF4B554C) : scentoryLine,
       );
-  final base = ThemeData(colorScheme: colors);
-  final outline = OutlineInputBorder(borderRadius: BorderRadius.circular(12));
+  final base = ThemeData(colorScheme: colors, useMaterial3: true);
+  final outline = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(13),
+    borderSide: BorderSide(color: colors.outlineVariant),
+  );
   final buttonShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(15),
   );
   return base.copyWith(
     scaffoldBackgroundColor: colors.surface,
-    floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: const Color(0xFFC7D3B0),
-      foregroundColor: const Color(0xFF27302B),
-    ),
-    textTheme: base.textTheme.copyWith(
-      headlineMedium: base.textTheme.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
-      titleLarge: base.textTheme.titleLarge?.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-    appBarTheme: AppBarThemeData(
+    appBarTheme: AppBarTheme(
+      toolbarHeight: 56,
       centerTitle: false,
+      titleSpacing: 20,
       backgroundColor: colors.surface,
       foregroundColor: colors.onSurface,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
     ),
+    textTheme: base.textTheme.copyWith(
+      headlineMedium: base.textTheme.headlineMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.8,
+        height: 1.12,
+      ),
+      headlineSmall: base.textTheme.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.55,
+      ),
+      titleLarge: base.textTheme.titleLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.35,
+      ),
+      titleMedium: base.textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
+      bodySmall: base.textTheme.bodySmall?.copyWith(
+        color: colors.onSurfaceVariant,
+        height: 1.4,
+      ),
+    ),
     cardTheme: CardThemeData(
       margin: const EdgeInsets.only(bottom: 8),
       elevation: 0,
       color: colors.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: colors.outlineVariant),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
     ),
-    inputDecorationTheme: InputDecorationThemeData(
+    inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: colors.surfaceContainerLow,
+      fillColor: colors.surfaceContainer,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: outline,
-      enabledBorder: outline.copyWith(
-        borderSide: BorderSide(color: colors.outline),
+      enabledBorder: outline.copyWith(borderSide: BorderSide.none),
+      focusedBorder: outline.copyWith(
+        borderSide: BorderSide(color: colors.primary, width: 1.5),
+      ),
+      errorBorder: outline.copyWith(
+        borderSide: BorderSide(color: colors.error),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         shape: buttonShape,
         minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         shape: buttonShape,
         minimumSize: const Size(48, 48),
+        side: BorderSide(color: colors.outlineVariant),
       ),
     ),
     chipTheme: base.chipTheme.copyWith(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      side: BorderSide(color: colors.outline),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      shape: const StadiumBorder(),
+      side: BorderSide(color: colors.outlineVariant),
+      showCheckmark: false,
+      labelStyle: base.textTheme.labelMedium,
     ),
-    dividerTheme: DividerThemeData(color: colors.outlineVariant),
-    listTileTheme: const ListTileThemeData(
-      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 64,
+      backgroundColor: colors.surface,
+      indicatorColor: Colors.transparent,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? colors.primary
+              : colors.onSurfaceVariant,
+          size: 21,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          color: states.contains(WidgetState.selected)
+              ? colors.onSurface
+              : colors.onSurfaceVariant,
+          fontSize: 11,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w600
+              : FontWeight.w400,
+        ),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: colors.outlineVariant, thickness: 1),
+  );
+}
+
+class ScentoryHeader extends StatelessWidget implements PreferredSizeWidget {
+  const ScentoryHeader({this.actions = const [], this.leading, super.key});
+
+  final List<Widget> actions;
+  final Widget? leading;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(56);
+
+  @override
+  Widget build(BuildContext context) => AppBar(
+    leading: leading,
+    leadingWidth: MediaQuery.sizeOf(context).width < 220 ? 40 : null,
+    titleSpacing: MediaQuery.sizeOf(context).width < 220
+        ? 0
+        : NavigationToolbar.kMiddleSpacing,
+    title: Text(
+      MediaQuery.sizeOf(context).width < 220 ? 's.' : 'scentory.',
+      style: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.7,
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
+    ),
+    actions: [
+      ...actions,
+      if (MediaQuery.sizeOf(context).width >= 220) const SizedBox(width: 8),
+    ],
+  );
+}
+
+class RoundActionButton extends StatelessWidget {
+  const RoundActionButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    super.key,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(end: 8),
+    child: SizedBox.square(
+      dimension: 48,
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: Icon(icon, size: 20),
+        style: IconButton.styleFrom(
+          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+          shape: const CircleBorder(),
+          padding: EdgeInsets.zero,
+        ),
+      ),
     ),
   );
 }
@@ -107,7 +226,6 @@ class ScreenBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
   final TextStyle? titleStyle;
 
-  // Give the title its own row when scaled text would compete with navigation.
   bool get stacked => scaler.scale(20) > 28;
   double get titleHeight =>
       2 * scaler.scale(titleStyle?.fontSize ?? 22) * 1.2 + 8;
@@ -160,28 +278,22 @@ class Guidance extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Text(
-      text,
-      style: theme.textTheme.bodySmall?.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
-        height: 1.5,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Text(
+    text,
+    style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.45),
+  );
 }
 
 class ScentoryNavigation extends StatelessWidget {
   const ScentoryNavigation({required this.selected, super.key});
   final int selected;
+
   @override
   Widget build(BuildContext context) => NavigationBar(
     selectedIndex: selected,
     onDestinationSelected: (index) => context.go(switch (index) {
       0 => '/',
       1 => '/catalog',
-      2 => '/blend',
       _ => '/recipes',
     }),
     destinations: [
@@ -192,17 +304,13 @@ class ScentoryNavigation extends StatelessWidget {
       ),
       NavigationDestination(
         icon: const Icon(Icons.search_rounded),
-        label: context.tr('향료', 'Explore'),
+        selectedIcon: const Icon(Icons.search_rounded),
+        label: context.tr('향료', 'Notes'),
       ),
       NavigationDestination(
-        icon: const Icon(Icons.add_circle_outline_rounded),
-        selectedIcon: const Icon(Icons.add_circle_rounded),
-        label: context.tr('배합', 'Blend'),
-      ),
-      NavigationDestination(
-        icon: const Icon(Icons.bookmark_border_rounded),
-        selectedIcon: const Icon(Icons.bookmark_rounded),
-        label: context.tr('내 배합', 'My blends'),
+        icon: const Icon(Icons.view_agenda_outlined),
+        selectedIcon: const Icon(Icons.view_agenda_rounded),
+        label: context.tr('배합', 'Blends'),
       ),
     ],
   );

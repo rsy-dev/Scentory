@@ -50,6 +50,11 @@ class LanguageButton extends StatelessWidget {
   const LanguageButton({super.key});
   @override
   Widget build(BuildContext context) => TextButton(
+    style: TextButton.styleFrom(
+      foregroundColor: Theme.of(context).colorScheme.primary,
+      minimumSize: const Size(48, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+    ),
     onPressed: () async {
       try {
         await Language.of(context).toggle();
