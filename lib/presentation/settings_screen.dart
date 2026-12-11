@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
+import '../data/ads.dart';
 import 'catalog_screen.dart';
 import 'language.dart';
 
@@ -13,6 +14,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final language = ref.watch(languagePreferenceProvider);
+    final ads = ref.watch(adsControllerProvider);
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr('설정 및 개인정보', 'Settings and privacy')),
@@ -119,10 +121,38 @@ class SettingsScreen extends ConsumerWidget {
           ),
           Text(
             context.tr(
-              '광고 및 추적: 사용하지 않음. 현재 수집할 광고 동의나 철회할 광고 동의가 없습니다. 언어 선택이나 앱 사용은 향후 광고·추적 동의를 의미하지 않습니다. 향후 SDK 도입 시 별도의 정책 검토와 동의·철회 흐름을 제공해야 합니다.',
-              'Advertising and tracking: not used. There is no advertising consent to collect or withdraw in this build. Language selection and app use do not authorize future advertising or tracking. Any future SDK requires a policy review and appropriate consent and withdrawal controls.',
+              '광고 선택은 앱 사용과 별개이며, 성인임을 선택해도 법적 동의나 보호자 동의를 뜻하지 않습니다. 18세 미만, 건너뜀, 알 수 없음 또는 동의 흐름 오류에서는 광고를 요청하지 않습니다. 언제든 광고를 끌 수 있습니다.',
+              'Ad eligibility is separate from app access. Selecting adult does not establish legal or parental consent. No ads are requested for under 18, skipped, unknown, or consent-flow error states. You can keep ads off at any time.',
             ),
           ),
+          const SizedBox(height: 12),
+          if (!ads.adsEnabled || !ads.adultSelected) ...[
+            OutlinedButton.icon(
+              key: const ValueKey('ads-eligibility'),
+              onPressed: () => _showAdEligibility(context, ads),
+              icon: const Icon(Icons.tune_rounded),
+              label: Text(context.tr('광고 설정', 'Ad preferences')),
+            ),
+          ] else ...[
+            OutlinedButton.icon(
+              key: const ValueKey('ads-disable'),
+              onPressed: ads.keepAdsOff,
+              icon: const Icon(Icons.block_outlined),
+              label: Text(context.tr('광고 끄기', 'Keep ads off')),
+            ),
+            if (ads.privacyOptionsRequired)
+              TextButton(
+                key: const ValueKey('ads-privacy-options'),
+                onPressed: ads.showPrivacyOptions,
+                child: Text(context.tr('개인정보 선택 관리', 'Privacy choices')),
+              ),
+            if (ads.readiness == AdReadiness.unavailable ||
+                ads.readiness == AdReadiness.error)
+              TextButton(
+                onPressed: ads.refreshConsent,
+                child: Text(context.tr('동의 확인 다시 시도', 'Retry consent check')),
+              ),
+          ],
           const SizedBox(height: 24),
           Text(
             context.tr('Pro · 준비 중', 'Pro · Not available'),
@@ -151,5 +181,44 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _showAdEligibility(
+    BuildContext context,
+    AdsController ads,
+  ) async {
+    final selected = await showDialog<AdEligibility>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.tr('광고 이용 설정', 'Ad eligibility')),
+        content: Text(
+          context.tr(
+            '이 선택은 광고 이용 여부에만 사용됩니다. 앱은 누구나 계속 이용할 수 있습니다. 성인임을 선택하면 Google의 개인정보 선택 화면이 이어질 수 있습니다. 성인임은 보호자나 법적 동의를 뜻하지 않습니다.',
+            'This choice is only for ad eligibility. The app remains available to everyone. If you select adult, Google privacy choices may follow. An adult self-declaration is not parental or legal consent.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, AdEligibility.unknown),
+            child: Text(context.tr('건너뛰기', 'Skip')),
+          ),
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, AdEligibility.under18),
+            child: Text(context.tr('18세 미만', 'Under 18')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, AdEligibility.adult),
+            child: Text(context.tr('성인', 'Adult')),
+          ),
+        ],
+      ),
+    );
+    if (selected == AdEligibility.adult) {
+      await ads.selectAdult();
+    } else {
+      ads.keepAdsOff();
+    }
   }
 }

@@ -2,18 +2,64 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+import '../data/ads.dart';
 import 'blend_screen.dart' show blendProvider;
 import 'language.dart';
 import 'scentory_theme.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _requestBannerWhenEligible();
+  }
+
+  void _requestBannerWhenEligible() {
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _requestBannerIfEligible(),
+    );
+  }
+
+  void _requestBannerIfEligible() {
+    if (!mounted) return;
+    final controller = ref.read(adsControllerProvider);
+    if (!controller.adultSelected ||
+        !controller.adsEnabled ||
+        controller.banner != null ||
+        controller.readiness != AdReadiness.loading) {
+      return;
+    }
+    final media = MediaQuery.of(context);
+    controller.loadBanner(
+      width: media.size.width.truncate(),
+      orientation: media.orientation,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ads = ref.watch(adsControllerProvider);
+    if (ads.readiness == AdReadiness.loading && ads.adultSelected) {
+      _requestBannerWhenEligible();
+    }
     return Scaffold(
       appBar: ScentoryHeader(actions: [const LanguageButton()]),
-      bottomNavigationBar: const ScentoryNavigation(selected: 0),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _HomeAdSlot(controller: ads),
+          const ScentoryNavigation(selected: 0),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 2, 20, 14),
         children: [
@@ -92,6 +138,50 @@ class HomeScreen extends ConsumerWidget {
               onPressed: () => context.go('/settings'),
               icon: const Icon(Icons.tune_rounded, size: 17),
               label: Text(context.tr('설정 및 개인정보', 'Settings and privacy')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeAdSlot extends StatelessWidget {
+  const _HomeAdSlot({required this.controller});
+
+  final AdsController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = controller.bannerSize;
+    final banner = controller.banner;
+    // The fixed slot reserves space before/while loading and collapses cleanly
+    // on no-fill, error, ineligible, and consent-off states.
+    if (banner == null || size == null || !controller.adsEnabled) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
+      color: Theme.of(context).colorScheme.surface,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            label: context.tr('광고', 'Advertisement'),
+            child: Text(
+              context.tr('광고', 'Advertisement'),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: size.width.toDouble(),
+            height: size.height.toDouble(),
+            child: AdWidget(
+              key: const ValueKey('home-adaptive-banner'),
+              ad: banner,
             ),
           ),
         ],
