@@ -1,6 +1,6 @@
 # D23 — documentation progress
 
-Status: **deliverables 1–4 documented; hosted-check handoff pending** under [D23_PLAN](D23_PLAN.md). The final documentation review is recorded below; D23 completion awaits this PR's hosted checks and feedback check. Coordinator review/merge and all external release approvals remain separate.
+Status: **D23 documentation deliverables 1–4 complete** under [D23_PLAN](D23_PLAN.md), with the review and check evidence below. Coordinator review/merge of [PR #37](https://github.com/rsy-dev/Scentory/pull/37) and all external release approvals remain separate. Final-head CI must remain green before handoff; this is not release readiness.
 
 The sections below preserve each deliverable at its own baseline. Statements about remaining work in earlier sections describe the status at that time.
 
@@ -80,7 +80,7 @@ Validation: Python inspection passed for 56 local Markdown targets and one ancho
 
 ### Baseline and bounded review
 
-On 2026-12-11 (KST), `git fetch origin main` confirmed both the clean workspace HEAD and `origin/main` at `2b73275f27b154f8a138da23a075d1d85c31ec08`, merged [PR #36](https://github.com/rsy-dev/Scentory/pull/36). Deliverables 1–3 were already merged through PRs #34–36; none was repeated. The only open PR was Draft #29 at `9497efa4c88957bdcb006731207985ccdbabb8c2`, not mergeable. Orca worktree/agent inspection found this worker as the only listed working Scentory agent. No overlap was observed, and #29 was untouched. No workflow runs were returned for the main merge SHA at inspection; this is not a passing-check claim.
+On 2026-12-11 (KST), `git fetch origin main` confirmed both the clean workspace HEAD and `origin/main` at `2b73275f27b154f8a138da23a075d1d85c31ec08`, merged [PR #36](https://github.com/rsy-dev/Scentory/pull/36). Deliverables 1–3 were already merged through PRs #34–36; none was repeated. The only open PR was Draft #29 at `9497efa4c88957bdcb006731207985ccdbabb8c2`, not mergeable. Orca worktree/agent inspection found this worker as the only listed working Scentory agent. No overlap was observed, and #29 was untouched. The main merge SHA's [push CI](https://github.com/rsy-dev/Scentory/actions/runs/48677773916) passed; it does not substitute for this PR's own checks.
 
 This final pass reviewed the seven current-facing documents named in the plan, the roadmap and the preceding evidence sections. Only this report and the D23 roadmap progress line change. The original planning snapshot remains historical; this report records implementation progress. No new implementation or policy/rights research was needed.
 
@@ -100,7 +100,7 @@ Manual review of `fictional`, `가상`, `Sun`, `Petal` and `Wood` matches in the
 - Python standard-library inspection (`json`, `hashlib`): runtime version/count, all 54 unknown CAS/intensity/volatility values, source references, Bergamot/Orange and both frozen SHA-256 values verified; no data fetched or imported.
 - Python local Markdown validation across the seven reviewed documents, D23_PLAN, D23_REPORT and ROADMAP: all 99 targets and two anchors passed. `git diff --check` passed.
 - Diff self-review: only D23_REPORT and ROADMAP change; preceding deliverable evidence and historical source documents are preserved. No local app tests/builds rerun for this Markdown-only task, as permitted by D23_PLAN.
-- The unchanged [Flutter workflow](../.github/workflows/flutter.yml) applies to this PR. Actual-head hosted checks and review-thread status will be recorded in the PR before completion/handoff. Earlier PR results are not substituted for this head; absence of review comments is not independent reviewer approval.
+- The unchanged [Flutter workflow](../.github/workflows/flutter.yml) passed on review commit `cfdc9f31f0d3da8e857614cf3c1b0ad6a93665bf`: [push run](https://github.com/rsy-dev/Scentory/actions/runs/48687103882) and [PR run](https://github.com/rsy-dev/Scentory/actions/runs/48687150003), including script checks, generation, formatting, analysis, Flutter tests and Android debug build. No comments, reviews or review threads were present at the completion checkpoint. This subsequent status/evidence-only commit requires its own final-head CI and feedback check, recorded in PR #37 before handoff; these earlier runs are not claimed to validate later commits. Absence of review comments is not independent reviewer approval.
 
 ### Remaining gates
 
