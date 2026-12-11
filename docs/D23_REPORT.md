@@ -1,6 +1,6 @@
 # D23 — documentation progress
 
-Status: **deliverables 1–3 recorded** of [D23_PLAN](D23_PLAN.md). Final documentation review and stage completion (deliverable 4) remain pending. D23 is not complete.
+Status: **deliverables 1–4 documented; hosted-check handoff pending** under [D23_PLAN](D23_PLAN.md). The final documentation review is recorded below; D23 completion awaits this PR's hosted checks and feedback check. Coordinator review/merge and all external release approvals remain separate.
 
 The sections below preserve each deliverable at its own baseline. Statements about remaining work in earlier sections describe the status at that time.
 
@@ -75,3 +75,35 @@ Self-review compared both privacy languages and both listing descriptions for ca
 The policy table remains explicitly dated 2026-11-30; this task did not fetch policy sources, refresh legal requirements, publish policy text or submit declarations. All five owner questions and all manual acceptance rows remain open. D12–14/D16 device acceptance, rights/brand, owner/contact/URLs, age/markets/category, signing/account/production access and artifact/store gates remain unresolved.
 
 Validation: Python inspection passed for 56 local Markdown targets and one anchor, the four-file documentation boundary, both frozen bundle hashes and the Bergamot/Orange records with unknown intensity. `git diff --check` passed. Actual-head hosted checks are recorded in this PR. Local app tests/builds are not rerun for Markdown-only edits, as permitted by D23_PLAN. Deliverable 4 and external reviewer approval remain pending; no complete-stage or release approval is claimed.
+
+## Deliverable 4 — final documentation review and completion evidence
+
+### Baseline and bounded review
+
+On 2026-12-11 (KST), `git fetch origin main` confirmed both the clean workspace HEAD and `origin/main` at `2b73275f27b154f8a138da23a075d1d85c31ec08`, merged [PR #36](https://github.com/rsy-dev/Scentory/pull/36). Deliverables 1–3 were already merged through PRs #34–36; none was repeated. The only open PR was Draft #29 at `9497efa4c88957bdcb006731207985ccdbabb8c2`, not mergeable. Orca worktree/agent inspection found this worker as the only listed working Scentory agent. No overlap was observed, and #29 was untouched. No workflow runs were returned for the main merge SHA at inspection; this is not a passing-check claim.
+
+This final pass reviewed the seven current-facing documents named in the plan, the roadmap and the preceding evidence sections. Only this report and the D23 roadmap progress line change. The original planning snapshot remains historical; this report records implementation progress. No new implementation or policy/rights research was needed.
+
+| Reviewed sections | Repository evidence and result |
+| --- | --- |
+| README status; PRODUCT current implementation and future goals | [Provider](../lib/data/providers.dart), [runtime bundle](../assets/data/real_catalog.json), [D22 report](D22_REPORT.md): both distinguish 54 note names from physical raw materials and three separate test fixtures. Editorial descriptions, unknown measurements and unimplemented recommendations/time models remain explicit. |
+| ARCHITECTURE current data flow; UI_UX current screens | [Engine](../lib/domain/scent_engine.dart), [home](../lib/presentation/home_screen.dart), [routes](../lib/main.dart): deterministic relative shares, unavailable family profiles with missing contributing intensity, and New blend clearing only the session draft match source. Note shares are not time predictions. |
+| INGREDIENT_DB current bundle and historical fixture sections | The two bundle versions/counts/hashes match deliverable 1 exactly. The pinned CC0 review remains limited to the three parfica-authored fields; Wikipedia fields remain excluded. Editorial content and unresolved repository/fixture/asset rights remain distinct. |
+| PRIVACY Korean/English text and maintainer inventory | Both languages retain the same catalog identity, editorial/subjective boundary, unknown measurements, unavailable profile, non-temporal shares and session/saved-data distinction. Both preserve SQLite retention, collection deletion, OS backup/diagnostics, no secure-erasure guarantee, no added encryption/cloud sync and future-consent caveats. This is documentation equivalence, not legal approval. |
+| STORE_READINESS bilingual draft listing and proposed review path | Both listings describe the same 54-note exploration, limitations and account/ad/payment-free build. Bergamot/Orange exist in the runtime bundle with unknown intensity; the route matches home/navigation source. The route remains proposed QA, not device acceptance. The policy table remains explicitly dated 2026-11-30, and all five owner questions and manual acceptance rows remain open. |
+
+Manual review of `fictional`, `가상`, `Sun`, `Petal` and `Wood` matches in these documents found no current-facing claim that the runtime catalog contains only fictional samples. Remaining references describe virtual exploration, separate fixtures or explicitly historical sections. Historical reports, D1–D21 roadmap evidence, fixture descriptions and every data/asset byte remain unchanged. No bilingual correction or app/document mismatch requiring code was identified in this bounded pass.
+
+### Local validation and hosted handoff
+
+- `git fetch origin main`, `git status --porcelain` and `git rev-parse HEAD origin/main`: baseline above; clean before edits.
+- Python standard-library inspection (`json`, `hashlib`): runtime version/count, all 54 unknown CAS/intensity/volatility values, source references, Bergamot/Orange and both frozen SHA-256 values verified; no data fetched or imported.
+- Python local Markdown validation across the seven reviewed documents, D23_PLAN, D23_REPORT and ROADMAP: all 99 targets and two anchors passed. `git diff --check` passed.
+- Diff self-review: only D23_REPORT and ROADMAP change; preceding deliverable evidence and historical source documents are preserved. No local app tests/builds rerun for this Markdown-only task, as permitted by D23_PLAN.
+- The unchanged [Flutter workflow](../.github/workflows/flutter.yml) applies to this PR. Actual-head hosted checks and review-thread status will be recorded in the PR before completion/handoff. Earlier PR results are not substituted for this head; absence of review comments is not independent reviewer approval.
+
+### Remaining gates
+
+D23 documentation work cannot close D12–14 or D16. Physical Android/iOS candidate traceability, offline/lifecycle, backup/deletion and TalkBack/VoiceOver acceptance remain with the owner/designated tester. Distribution rights, repository/fixture/asset licensing and final brand remain unresolved; D22 is limited provenance evidence, not blanket clearance. Operator/contact/public URLs, bilingual legal approval, markets/age bands/category and declarations still require the responsible owner. Final IDs, accounts/agreements, production-access/testing evidence, signing and signed artifact audits remain release-operator gates. Draft #29's device/privacy/policy/console/production-ID/regional/age gates remain with its owner.
+
+No new roadmap stage is invented here. Coordinator review and merge of this documentation PR remain pending; no external approval, device pass, safety/efficacy prediction, production ads, signing, console action, upload, submission or publication is claimed.
