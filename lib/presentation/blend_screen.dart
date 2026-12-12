@@ -261,7 +261,7 @@ class _BlendScreenState extends ConsumerState<BlendScreen> {
                         padding: const EdgeInsets.only(bottom: 16),
                         child: ProfileView(catalog: catalog, profile: profile),
                       ),
-                    Notice(showDemoLabel: true),
+                    Notice(showDemoLabel: profile.containsFictionalData),
                   ],
                 ),
                 Notice(showDemoLabel: false),
