@@ -388,7 +388,7 @@ class IngredientScreen extends ConsumerWidget {
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 Text(context.tr(i.nameEn, i.nameKo)),
-                const Notice(showDemoLabel: false),
+                Notice(showDemoLabel: i.isFictional),
                 const SizedBox(height: 16),
                 Text(context.tr(i.description, i.descriptionEn)),
                 if (i.moodTag != null) ...[
