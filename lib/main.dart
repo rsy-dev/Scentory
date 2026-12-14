@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'presentation/catalog_screen.dart';
 import 'presentation/blend_screen.dart';
+import 'data/ads.dart';
 import 'presentation/language.dart';
 import 'presentation/recipes_screen.dart';
 import 'data/database.dart';
@@ -13,7 +14,10 @@ import 'presentation/settings_screen.dart';
 import 'presentation/home_screen.dart';
 import 'presentation/scentory_theme.dart';
 
-void main() => runApp(const ProviderScope(child: ScentoryApp()));
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const ProviderScope(child: ScentoryApp()));
+}
 
 class ScentoryApp extends ConsumerStatefulWidget {
   const ScentoryApp({super.key});
@@ -27,6 +31,17 @@ class _ScentoryAppState extends ConsumerState<ScentoryApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final controller = ref.read(adsControllerProvider);
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      controller.suspendAds();
+    } else if (state == AppLifecycleState.resumed) {
+      controller.resumeAds();
+    }
   }
 
   @override
