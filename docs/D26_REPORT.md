@@ -6,9 +6,9 @@ Status (2026-12-14 KST): **bounded code/test implementation complete; stacked PR
 
 - Latest main inspected: `aa6a12a0355e283e3e8799761276c371341bd5cb`, including merged [PR #44](https://github.com/rsy-dev/Scentory/pull/44).
 - Existing [PR #29](https://github.com/rsy-dev/Scentory/pull/29): OPEN / draft at `8a98f7987df00da297f0f05cfc06f7ee50b255f7`, branch `feature/issue-28-admob`. Its branch, description, draft status and release gates were not changed.
-- Coordinator approved a stacked D26 PR targeting `feature/issue-28-admob`, with latest main brought into the validation branch. Integration baseline: `5c3d504`; D26 code/tests: `1dcbb3546d8520d61ad8859e42be883996e9264e`.
+- Coordinator approved a stacked D26 PR targeting `feature/issue-28-admob`, with latest main brought into the validation branch. Integration baseline: `5c3d504`; D26 implementation: `1dcbb3546d8520d61ad8859e42be883996e9264e`; final privacy-uncertainty correction and tested code: `182b7899b7a83a265960d3f11e6564fa16fd624d`.
 - Dispatch: task `task_1426f0e0d334`, dispatch `ctx_b7f1b2b22664`. No helper workers were used.
-- The comparison against #29 also contains inherited main changes: D25 handoff/plan/report, D26 plan/roadmap, and the two already-merged notice corrections from #43. These are not new D26 implementation. The D26 implementation commit itself changes only the controller/adapter, app lifecycle and existing Settings wiring, and focused tests.
+- The comparison against #29 also contains inherited main changes: D25 handoff/plan/report, D26 plan/roadmap, and the two already-merged notice corrections from #43. These are not new D26 implementation. The D26 implementation commits themselves change only the controller/adapter, app lifecycle and existing Settings wiring, and focused tests.
 
 ## Reproduced gap and bounded corrections
 
@@ -30,7 +30,7 @@ Settings retains a required privacy-options entry after local ads-off, waits for
 | Refusal, withdrawal, indeterminate mapping | No new initialization/load; stale banner removed; late callbacks ignored. Android/iOS status and request-permission combinations never make the real adapter return accepted. |
 | Update/form/offline-unresolved/storage failure | Failure blocks ads, including after a previous successful fake session; retry runs a fresh eligibility/SDK check. Serialized writes prevent an older adult write overtaking off. Persistence errors do not erase recipes; an unsuccessful disk write cannot be claimed persisted across relaunch. |
 | Off, age change, disposal, background during await | Parameterized checks at update, requirement lookup, required form, decision, configuration, initialization, sizing, load and privacy form; persistence boundaries also checked. No subsequent stale call or banner resurrection. Resume refreshes without claiming native SDK uninitialization. |
-| Required privacy options | Visible and enabled after ads-off; callback completion/error and withdrawal handled; repeated entry calls coalesced; previously known required entry retained on error. |
+| Required privacy options | Visible and enabled after ads-off; callback completion/error and withdrawal handled; repeated entry calls coalesced; previously known required entry retained on error or unknown SDK requirement status. |
 | UI/offline | Ko/en 320px/2× Settings dialog and privacy-entry labels/focus/tap semantics and target sizes; 320px Home regressions at 1×/2×/3×; pending/blocked banner leaves navigation usable. No user recipe/catalog/search/blend content enters the adapter. Real loaded platform-view geometry and native accessibility/network behavior are not proven. |
 
 ## Exact local checks
@@ -39,14 +39,14 @@ Flutter **3.47.9**, Dart **3.13.7**. No SDK/dependency versions changed.
 
 - `flutter pub get` — passed; lockfile unchanged by D26.
 - `dart run build_runner build` — passed; generated files remain ignored.
-- `flutter test test/ads_controller_test.dart test/ad_sdk_test.dart test/ads_widget_test.dart test/home_widget_test.dart test/release_qa_test.dart` — **100 passed** before the final four privacy-boundary additions.
+- `flutter test test/ads_controller_test.dart test/ad_sdk_test.dart test/ads_widget_test.dart test/home_widget_test.dart test/release_qa_test.dart` — **107 passed** on final code/test commit `182b789`.
 - `flutter test test/ads_controller_test.dart --plain-name 'during privacy form'` — **4 passed** on the final additions.
-- `flutter test` — **182 passed** on final code/test commit `1dcbb35` (72 controller, 19 SDK adapter, 3 ad widget tests; remaining tests are existing regressions).
-- `dart format --output=none --set-exit-if-changed lib test` — passed, zero changes; final additional test file was also formatted.
+- `flutter test` — **185 passed** on final code/test commit `182b789` (72 controller, 22 SDK adapter, 3 ad widget tests; remaining tests are existing regressions).
+- `dart format --output=none --set-exit-if-changed lib test` — passed, zero changes.
 - `flutter analyze` — passed, no issues.
 - `bash -n tool/verify_release_readiness.sh` — passed.
 - `python3 -m unittest discover -s tool -p 'test_*.py' -v` — **3 passed**.
-- `flutter build apk --debug` — passed. Built application source is unchanged by the final test-only additions. APK SHA-256: `06f6e02a03c03826e18fc091232724fd5a0ef7d4aa2eae1eb65ba3a24bb54e0d`. No installation or execution performed. Gradle reported deprecated-API notes; no build failure.
+- `flutter build apk --debug` — passed. Built from final application source `182b789`. APK SHA-256: `e3ce092aa26acc46c99a02f844613c9e905dd88e43ae4acd28e89af3755071c6`. No installation or execution performed. Gradle reported deprecated-API notes; no build failure.
 - `git diff --check` — passed. Full implementation diff self-reviewed against the integration baseline and stacked comparison; no dependency, platform, data, engine, billing or unrelated release-gate changes introduced by D26.
 
 GitHub checks on the final PR head are recorded in the PR; these local checks do not establish a signed release or physical-device result.
