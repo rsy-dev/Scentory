@@ -27,8 +27,6 @@ class ScentoryApp extends ConsumerStatefulWidget {
 
 class _ScentoryAppState extends ConsumerState<ScentoryApp>
     with WidgetsBindingObserver {
-  bool _adsLaunchRefreshStarted = false;
-
   @override
   void initState() {
     super.initState();
@@ -36,16 +34,14 @@ class _ScentoryAppState extends ConsumerState<ScentoryApp>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_adsLaunchRefreshStarted) return;
-    _adsLaunchRefreshStarted = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final controller = ref.read(adsControllerProvider);
-      if (controller.adultSelected && controller.adsEnabled) {
-        controller.refreshConsent();
-      }
-    });
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final controller = ref.read(adsControllerProvider);
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      controller.suspendAds();
+    } else if (state == AppLifecycleState.resumed) {
+      controller.resumeAds();
+    }
   }
 
   @override

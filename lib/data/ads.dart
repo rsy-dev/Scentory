@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' show Orientation;
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import 'ad_sdk.dart';
 import 'database.dart';
 import 'providers.dart' show databaseProvider;
 
@@ -13,22 +14,31 @@ enum AdEligibility { unknown, under18, adult }
 enum AdReadiness { disabled, unavailable, loading, ready, error }
 
 class AdsController extends ChangeNotifier {
-  AdsController({required this.productionEnabled, this.productionUnitId});
+  AdsController({
+    required this.productionEnabled,
+    this.productionUnitId,
+    AdSdk? sdk,
+  }) : _sdk = sdk ?? GoogleAdSdk();
 
   final bool productionEnabled;
   final String? productionUnitId;
-
+  final AdSdk _sdk;
   AdEligibility _eligibility = AdEligibility.unknown;
   AdReadiness _readiness = AdReadiness.disabled;
   bool _adsEnabled = false;
   bool _privacyOptionsRequired = false;
-  bool _initializing = false;
-  bool _refreshing = false;
-  bool _explicitAdultForSession = false;
   bool _loadedPreference = false;
-  bool _savingPreference = false;
-  bool _requestedThisSession = false;
+  bool _eligibilityPersisted = false;
+  bool _initialized = false;
+  bool _consentAccepted = false;
+  bool _suspended = false;
   bool _disposed = false;
+  int _epoch = 0;
+  int _choiceRevision = 0;
+  int? _consentPendingEpoch;
+  int? _bannerLoadingEpoch;
+  Future<void> _saveQueue = Future.value();
+  Future<void> _sdkQueue = Future.value();
   BannerAd? _banner;
   AdSize? _bannerSize;
 
@@ -36,9 +46,20 @@ class AdsController extends ChangeNotifier {
   AdReadiness get readiness => _readiness;
   bool get adsEnabled => _adsEnabled;
   bool get privacyOptionsRequired => _privacyOptionsRequired;
+  bool get consentBusy => _consentPendingEpoch == _epoch;
   BannerAd? get banner => _banner;
   AdSize? get bannerSize => _bannerSize;
   bool get adultSelected => _eligibility == AdEligibility.adult;
+  bool get _eligible =>
+      !_disposed &&
+      !_suspended &&
+      _adsEnabled &&
+      adultSelected &&
+      _eligibilityPersisted;
+  bool _current(int epoch) => !_disposed && epoch == _epoch;
+  bool _choiceCurrent(int revision) =>
+      !_disposed && revision == _choiceRevision;
+  bool _canProceed(int epoch) => _current(epoch) && _eligible;
 
   static const String _testAndroidBanner =
       'ca-app-pub-3940256099942544/9214589741';
@@ -66,71 +87,69 @@ class AdsController extends ChangeNotifier {
   String? get productionAppId => const String.fromEnvironment('ADMOB_APP_ID');
 
   Future<void> selectAdult() async {
-    if (_disposed) return;
+    if (_disposed || (_adsEnabled && adultSelected)) return;
+    _invalidateAds();
+    final revision = ++_choiceRevision;
     _eligibility = AdEligibility.adult;
     _adsEnabled = true;
-    _explicitAdultForSession = true;
-    final saved = await _saveEligibility('adult');
-    if (!saved) {
-      _readiness = AdReadiness.error;
-      notifyListeners();
-      return;
-    }
+    _eligibilityPersisted = false;
     _readiness = AdReadiness.loading;
     notifyListeners();
-    await _refreshConsent();
+    if (!await _saveEligibility('adult', revision) ||
+        !_choiceCurrent(revision)) {
+      return;
+    }
+    _eligibilityPersisted = true;
+    await refreshConsent();
   }
 
-  void keepAdsOff() {
+  void keepAdsOff({bool under18 = false}) {
     if (_disposed) return;
+    _invalidateAds();
     _adsEnabled = false;
-    _eligibility = AdEligibility.unknown;
-    _requestedThisSession = false;
-    _explicitAdultForSession = false;
-    _disposeBanner();
+    _eligibilityPersisted = false;
+    _eligibility = under18 ? AdEligibility.under18 : AdEligibility.unknown;
     _readiness = AdReadiness.disabled;
     notifyListeners();
-    unawaited(_saveEligibility('off'));
+    unawaited(_saveEligibility('off', ++_choiceRevision));
   }
 
   Future<void> restoreEligibility() async {
-    if (_disposed) return;
-    if (_loadedPreference) return;
+    if (_disposed || _loadedPreference) return;
     _loadedPreference = true;
-    final savedChoice = _eligibility;
+    final revision = _choiceRevision;
     try {
       final state = await _loadEligibility();
-      if (_disposed) return;
-      if (savedChoice == AdEligibility.under18 ||
-          (savedChoice == AdEligibility.unknown && !_adsEnabled)) {
-        return;
+      if (!_choiceCurrent(revision)) return;
+      _eligibility = state == 'adult'
+          ? AdEligibility.adult
+          : AdEligibility.unknown;
+      _adsEnabled = state == 'adult';
+      _eligibilityPersisted = true;
+      // Cached requirement lookup only: no update, form, initialization or ad
+      // request for ineligible users. Keep a required entry after an off relaunch.
+      try {
+        final required = await _sdk.privacyOptionsRequired();
+        if (!_choiceCurrent(revision)) return;
+        _privacyOptionsRequired = required;
+      } catch (_) {
+        // Unknown cached requirement must not grant ad permission.
       }
-      if (state == 'adult') {
-        _eligibility = AdEligibility.adult;
-        _adsEnabled = true;
-        _explicitAdultForSession = true;
-        _readiness = AdReadiness.loading;
-      } else {
-        _eligibility = AdEligibility.unknown;
-        _adsEnabled = false;
-        _readiness = AdReadiness.disabled;
-      }
+      if (!_choiceCurrent(revision)) return;
+      notifyListeners();
+      await refreshConsent();
     } catch (_) {
-      if (_disposed) return;
-      _eligibility = AdEligibility.unknown;
-      _adsEnabled = false;
-      _readiness = AdReadiness.error;
+      if (_choiceCurrent(revision)) _failPersistence();
     }
-    notifyListeners();
   }
 
-  late final Future<String> Function() _loadEligibility;
-  late final Future<void> Function(String) _persistEligibility;
+  late Future<String> Function() _loadEligibility;
+  late Future<void> Function(String) _persistEligibility;
 
-  void bindDatabase(AppDatabase database) {
-    _loadEligibility = database.loadAdEligibility;
-    _persistEligibility = database.saveAdEligibility;
-  }
+  void bindDatabase(AppDatabase database) => bindPersistence(
+    load: database.loadAdEligibility,
+    save: database.saveAdEligibility,
+  );
 
   @visibleForTesting
   void bindPersistence({
@@ -141,190 +160,165 @@ class AdsController extends ChangeNotifier {
     _persistEligibility = save;
   }
 
-  Future<bool> _saveEligibility(String value) async {
-    _savingPreference = true;
-    try {
-      await _persistEligibility(value);
-      return true;
-    } catch (_) {
-      _adsEnabled = false;
-      _eligibility = AdEligibility.unknown;
-      _explicitAdultForSession = false;
-      _requestedThisSession = false;
-      _disposeBanner();
-      _readiness = AdReadiness.error;
-      notifyListeners();
-      return false;
-    } finally {
-      _savingPreference = false;
-    }
+  Future<bool> _saveEligibility(String value, int revision) async {
+    var saved = false;
+    // Preserve user-choice order even when storage completes asynchronously.
+    // An older adult write must never overwrite a newer off choice on disk.
+    _saveQueue = _saveQueue.then((_) async {
+      try {
+        await _persistEligibility(value);
+        saved = true;
+      } catch (_) {
+        if (_choiceCurrent(revision)) _failPersistence();
+      }
+    });
+    await _saveQueue;
+    return saved;
   }
 
-  Future<void> refreshConsent() async {
-    if (_disposed ||
-        _eligibility != AdEligibility.adult ||
-        !_adsEnabled ||
-        !_explicitAdultForSession) {
-      return;
-    }
-    _readiness = AdReadiness.loading;
+  void _failPersistence() {
+    _choiceRevision++;
+    _invalidateAds();
+    _adsEnabled = false;
+    _eligibility = AdEligibility.unknown;
+    _eligibilityPersisted = false;
+    _readiness = AdReadiness.error;
     notifyListeners();
-    await _refreshConsent(showForm: true);
   }
 
-  Future<void> _refreshConsent({bool showForm = true}) async {
-    if (_disposed ||
-        _refreshing ||
-        _eligibility != AdEligibility.adult ||
-        !_adsEnabled ||
-        !_explicitAdultForSession ||
-        _savingPreference) {
-      return;
-    }
-    _refreshing = true;
-    var allowed = false;
-    try {
-      final info = ConsentInformation.instance;
-      final updated = Completer<void>();
-      info.requestConsentInfoUpdate(
-        ConsentRequestParameters(),
-        updated.complete,
-        (_) => updated.completeError(
-          StateError('Consent information unavailable'),
-        ),
-      );
-      await updated.future;
-      if (showForm) {
-        final completed = Completer<void>();
-        await ConsentForm.loadAndShowConsentFormIfRequired((error) {
-          if (error != null) {
-            completed.completeError(StateError('Consent form unavailable'));
-          } else {
-            completed.complete();
-          }
-        });
-        await completed.future;
-      }
-      final status = await info.getConsentStatus();
-      _privacyOptionsRequired =
-          await info.getPrivacyOptionsRequirementStatus() ==
-          PrivacyOptionsRequirementStatus.required;
-      allowed =
-          status != ConsentStatus.required &&
-          status != ConsentStatus.unknown &&
-          await info.canRequestAds();
-    } catch (_) {
-      allowed = false;
-      _privacyOptionsRequired = false;
-    } finally {
-      _refreshing = false;
-    }
-    if (_disposed || _eligibility != AdEligibility.adult || !_adsEnabled) {
-      return;
-    }
-    if (allowed) {
-      await _initializeAndLoadOnce();
-    } else {
-      _readiness = AdReadiness.unavailable;
-      notifyListeners();
-    }
+  Future<void> refreshConsent() {
+    if (!_eligible) return Future.value();
+    if (consentBusy) return _sdkQueue;
+    return _queueConsent(privacyOptions: false);
   }
 
-  Future<void> _initializeAndLoadOnce() async {
-    if (_disposed ||
-        _initializing ||
-        _requestedThisSession ||
-        !_adsEnabled ||
-        !adultSelected) {
-      return;
+  Future<void> showPrivacyOptions() {
+    if (_disposed || _suspended || !_privacyOptionsRequired) {
+      return Future.value();
     }
-    final unitId = _adUnitId;
-    if (unitId == null) {
-      _readiness = AdReadiness.disabled;
-      notifyListeners();
-      return;
-    }
-    if (kReleaseMode) {
-      final appId = productionAppId;
-      if (appId == null ||
-          appId.isEmpty ||
-          appId.contains('3940256099942544') ||
-          unitId.contains('3940256099942544')) {
-        _readiness = AdReadiness.disabled;
+    if (consentBusy) return _sdkQueue;
+    // An explicit privacy request is available even with local ads switched off.
+    return _queueConsent(privacyOptions: true);
+  }
+
+  Future<void> _queueConsent({required bool privacyOptions}) {
+    _invalidateAds();
+    final epoch = _epoch;
+    _consentPendingEpoch = epoch;
+    _readiness = _adsEnabled ? AdReadiness.loading : AdReadiness.disabled;
+    notifyListeners();
+    // Serialize native consent UI and initialization, including an old operation
+    // that is still completing after off/on. Invalidation never cancels a native
+    // call already made; it prevents every subsequent app-controlled call.
+    _sdkQueue = _sdkQueue.then((_) async {
+      if (!_current(epoch) || _suspended) return;
+      try {
+        if (privacyOptions) {
+          await _sdk.showPrivacyOptions();
+          if (!_current(epoch)) return;
+        } else {
+          if (!_canProceed(epoch)) return;
+          await _sdk.updateConsent();
+          if (!_canProceed(epoch)) return;
+        }
+        // Obtain the entry requirement before a form can fail. A later failure
+        // must not hide a previously known required entry.
+        final required = await _sdk.privacyOptionsRequired();
+        if (!_current(epoch)) return;
+        _privacyOptionsRequired = required;
         notifyListeners();
-        return;
+        if (!privacyOptions) {
+          if (!_canProceed(epoch)) return;
+          await _sdk.showRequiredConsentForm();
+          if (!_canProceed(epoch)) return;
+        }
+        if (!_canProceed(epoch)) return;
+        final decision = await _sdk.consentDecision();
+        if (!_canProceed(epoch)) return;
+        if (decision != AdConsentDecision.accepted) {
+          _readiness = AdReadiness.unavailable;
+          return;
+        }
+        if (_adUnitId == null || !_releaseIdsAllowed) {
+          _readiness = AdReadiness.disabled;
+          return;
+        }
+        if (!_initialized) {
+          await _sdk.configure();
+          if (!_canProceed(epoch)) return;
+          await _sdk.initialize();
+          // Initialization cannot be undone, even if eligibility changed while
+          // awaiting it. Record it to avoid a second initialization path.
+          _initialized = true;
+          if (!_canProceed(epoch)) return;
+        }
+        _consentAccepted = true;
+        _readiness = AdReadiness.loading;
+      } catch (_) {
+        if (_current(epoch)) {
+          _consentAccepted = false;
+          _disposeBanner();
+          _readiness = AdReadiness.error;
+        }
+      } finally {
+        if (_current(epoch)) {
+          _consentPendingEpoch = null;
+          notifyListeners();
+        }
       }
-    }
-    _initializing = true;
-    try {
-      // Child protections are configured before initialization for this mixed-age app.
-      await MobileAds.instance.updateRequestConfiguration(
-        RequestConfiguration(
-          maxAdContentRating: MaxAdContentRating.g,
-          ageRestrictedTreatment: AgeRestrictedTreatment.child,
-        ),
-      );
-      await MobileAds.instance.initialize();
-      if (_disposed || !_adsEnabled || !adultSelected) {
-        return;
-      }
-      _requestedThisSession = true;
-      _readiness = AdReadiness.loading;
-      notifyListeners();
-    } catch (_) {
-      if (_disposed) return;
-      _readiness = AdReadiness.error;
-      notifyListeners();
-    } finally {
-      _initializing = false;
-    }
+    });
+    return _sdkQueue;
+  }
+
+  bool get _releaseIdsAllowed {
+    if (!kReleaseMode) return true;
+    final appId = productionAppId;
+    return appId != null &&
+        appId.isNotEmpty &&
+        !appId.contains('3940256099942544') &&
+        !(_adUnitId?.contains('3940256099942544') ?? true);
   }
 
   Future<void> loadBanner({
     required int width,
     required Orientation orientation,
   }) async {
-    if (_disposed ||
-        !_adsEnabled ||
-        !adultSelected ||
-        !_requestedThisSession ||
-        _banner != null) {
+    if (!_eligible ||
+        !_consentAccepted ||
+        _banner != null ||
+        _bannerLoadingEpoch == _epoch ||
+        width <= 0) {
       return;
     }
     final unitId = _adUnitId;
     if (unitId == null) return;
+    final epoch = _epoch;
+    _bannerLoadingEpoch = epoch;
     try {
-      final size =
-          await AdSize.getLargeAnchoredAdaptiveBannerAdSizeWithOrientation(
-            orientation,
-            width,
-          );
-      if (_disposed ||
-          size == null ||
-          !_adsEnabled ||
-          !adultSelected ||
-          _banner != null) {
+      final size = await _sdk.bannerSize(width, orientation);
+      if (!_canProceed(epoch) || !_consentAccepted) return;
+      if (size == null) {
+        _readiness = AdReadiness.unavailable;
+        notifyListeners();
         return;
       }
-      final ad = BannerAd(
-        adUnitId: unitId,
-        request: const AdRequest(),
-        size: size,
-        listener: BannerAdListener(
+      final ad = _sdk.createBanner(
+        unitId,
+        size,
+        BannerAdListener(
           onAdLoaded: (loadedAd) {
-            if (_disposed || !_adsEnabled || !adultSelected) {
-              loadedAd.dispose();
+            if (!_canProceed(epoch) ||
+                !_consentAccepted ||
+                !identical(_banner, loadedAd)) {
               return;
             }
-            _banner = loadedAd as BannerAd;
             _bannerSize = size;
             _readiness = AdReadiness.ready;
             notifyListeners();
           },
           onAdFailedToLoad: (failedAd, _) {
-            failedAd.dispose();
-            if (_disposed) return;
-            if (identical(_banner, failedAd)) _disposeBanner();
+            if (!_current(epoch) || !identical(_banner, failedAd)) return;
+            _disposeBanner();
             _readiness = AdReadiness.error;
             notifyListeners();
           },
@@ -333,31 +327,34 @@ class AdsController extends ChangeNotifier {
       _banner = ad;
       await ad.load();
     } catch (_) {
-      if (_disposed) return;
-      _disposeBanner();
-      _readiness = AdReadiness.error;
-      notifyListeners();
+      if (_current(epoch)) {
+        _disposeBanner();
+        _readiness = AdReadiness.error;
+        notifyListeners();
+      }
+    } finally {
+      if (_bannerLoadingEpoch == epoch) _bannerLoadingEpoch = null;
     }
   }
 
-  Future<void> showPrivacyOptions() async {
-    if (_disposed ||
-        !_privacyOptionsRequired ||
-        !adultSelected ||
-        !_adsEnabled) {
-      return;
-    }
-    try {
-      await ConsentForm.showPrivacyOptionsForm((_) {});
-      final allowed = await ConsentInformation.instance.canRequestAds();
-      if (!allowed) {
-        keepAdsOff();
-      } else if (!_requestedThisSession) {
-        await _initializeAndLoadOnce();
-      }
-    } catch (_) {
-      keepAdsOff();
-    }
+  void suspendAds() {
+    if (_disposed || _suspended) return;
+    _suspended = true;
+    _invalidateAds();
+    _readiness = AdReadiness.disabled;
+    notifyListeners();
+  }
+
+  Future<void> resumeAds() {
+    if (_disposed || !_suspended) return Future.value();
+    _suspended = false;
+    return refreshConsent();
+  }
+
+  void _invalidateAds() {
+    _epoch++;
+    _consentAccepted = false;
+    _disposeBanner();
   }
 
   void _disposeBanner() {
@@ -371,7 +368,7 @@ class AdsController extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    _disposeBanner();
+    _invalidateAds();
     super.dispose();
   }
 }
@@ -384,14 +381,6 @@ final adsControllerProvider = ChangeNotifierProvider<AdsController>((ref) {
     productionUnitId: productionUnitId,
   );
   controller.bindDatabase(ref.read(databaseProvider));
-  // Refresh SDK-derived consent on each app launch only after the local
-  // explicit-adult preference has been restored.
-  unawaited(
-    controller.restoreEligibility().then((_) {
-      if (controller.adultSelected && controller.adsEnabled) {
-        return controller.refreshConsent();
-      }
-    }),
-  );
+  unawaited(controller.restoreEligibility());
   return controller;
 });
