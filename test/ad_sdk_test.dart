@@ -41,6 +41,23 @@ void main() {
       }
     }
   }
+  for (final status in [0, 1, 2]) {
+    test('privacy requirement status=$status preserves uncertainty', () async {
+      messenger.setMockMethodCallHandler(ump, (call) async {
+        expect(
+          call.method,
+          'ConsentInformation#getPrivacyOptionsRequirementStatus',
+        );
+        return status;
+      });
+      final result = GoogleAdSdk().privacyOptionsRequired();
+      if (status == 2) {
+        await expectLater(result, throwsStateError);
+      } else {
+        expect(await result, status == 1);
+      }
+    });
+  }
   for (final privacy in [false, true]) {
     test(
       '${privacy ? 'privacy' : 'required'} form waits and propagates callback error',

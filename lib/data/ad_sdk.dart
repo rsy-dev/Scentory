@@ -48,9 +48,18 @@ class GoogleAdSdk implements AdSdk {
       _form(ConsentForm.loadAndShowConsentFormIfRequired);
 
   @override
-  Future<bool> privacyOptionsRequired() async =>
-      await ConsentInformation.instance.getPrivacyOptionsRequirementStatus() ==
-      PrivacyOptionsRequirementStatus.required;
+  Future<bool> privacyOptionsRequired() async {
+    final status = await ConsentInformation.instance
+        .getPrivacyOptionsRequirementStatus();
+    return switch (status) {
+      PrivacyOptionsRequirementStatus.required => true,
+      PrivacyOptionsRequirementStatus.notRequired => false,
+      // Unknown must not hide a previously required entry or permit readiness.
+      PrivacyOptionsRequirementStatus.unknown => throw StateError(
+        'Privacy options requirement unavailable',
+      ),
+    };
+  }
 
   @override
   Future<void> showPrivacyOptions() =>
