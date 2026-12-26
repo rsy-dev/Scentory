@@ -1,5 +1,7 @@
 """Failure-path checks in isolated temporary repos; no SDK/build execution."""
+import hashlib
 import os
+import plistlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -77,7 +79,7 @@ class RunnerFailures(unittest.TestCase):
         self.assertNotIn('android-inspection\tPASS', rows)
 
 
-class SourceStability(unittest.TestCase):
+class RunnerFixture:
     """All commands are stubs; real Git and filesystem identities are exercised."""
 
     def setUp(self):
@@ -126,7 +128,6 @@ exit 0
         apk.write_bytes(b'fixture only')
         bundle = self.root / 'build/ios/iphonesimulator/Runner.app'
         bundle.mkdir(parents=True)
-        import plistlib
         (bundle / 'Info.plist').write_bytes(plistlib.dumps(dict(
             MinimumOSVersion='15', DTSDKName='fixture', DTXcode='fixture',
             CFBundleIdentifier='invalid.example.fixture')))
@@ -165,6 +166,8 @@ exit 0
         self.assertEqual(len(entries), 1, rows)
         self.assertEqual(entries[0].split('\t')[1], status, rows)
 
+
+class SourceStability(RunnerFixture, unittest.TestCase):
     def test_clean_unchanged(self):
         self.assertEqual(self.git('status', '--porcelain').stdout, b'')
         result, rows = self.run_fixture()
@@ -328,6 +331,203 @@ exit 0
     def test_external_output_is_supported(self):
         self.out = self.root.parent / 'external evidence'
         self.assert_stability(*self.run_fixture(), 'PASS', 0)
+
+
+class ArtifactInspection(RunnerFixture, unittest.TestCase):
+    """Exercise actual inline inspectors with fictional bytes and no SDKs."""
+
+    def setUp(self):
+        super().setUp()
+        self.manifest = self.root / 'build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml'
+        self.apk = self.root / 'build/app/outputs/apk/debug/app-debug.apk'
+        self.bundle = self.root / 'build/ios/iphonesimulator/Runner.app'
+        self.info = self.bundle / 'Info.plist'
+        self.privacy = self.bundle / 'PrivacyInfo.xcprivacy'
+        self.original_manifest = self.manifest.read_text()
+        self.original_info = plistlib.loads(self.info.read_bytes())
+        self.run_number = 0
+
+    def inspect(self, expected_code=0, **env):
+        # Separate evidence per subcase, outside the source inventory.
+        self.run_number += 1
+        self.out = self.root.parent / ('inspection-' + str(self.run_number))
+        result, rows = self.run_fixture(**env)
+        self.assert_stability(result, rows, 'PASS', expected_code)
+        return rows
+
+    def assert_row(self, rows, label, status, code):
+        matching = [r for r in rows.splitlines() if r.startswith(label + '\t')]
+        self.assertEqual(matching, [f'{label}\t{status}\t{code}'], rows)
+
+    def assert_inspection_failure(self, platform, reason, expected_code=1, **env):
+        rows = self.inspect(expected_code, **env)
+        label = platform + '-inspection'
+        self.assert_row(rows, label, 'FAIL', 1)
+        self.assertIn(reason, (self.out / (label + '.log')).read_text())
+        self.assertTrue((self.out / (label + '.command')).is_file())
+        other = 'ios' if platform == 'android' else 'android'
+        self.assert_row(rows, other + '-inspection', 'PASS', 0)
+        return rows
+
+    def test_valid_artifact_hashes_fields_and_declarations(self):
+        rows = self.inspect()
+        for platform in ('android', 'ios'):
+            self.assert_row(rows, platform + '-inspection', 'PASS', 0)
+        android = (self.out / 'android-inspection.log').read_text()
+        for artifact in (self.manifest, self.apk):
+            digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+            self.assertIn(f'{artifact.relative_to(self.root)} sha256={digest}', android)
+        self.assertIn('minSdkVersion 24\n', android)
+        self.assertIn('targetSdkVersion 35\n', android)
+        ios = (self.out / 'ios-inspection.log').read_text()
+        # This fixture contains exactly these two files; compute the expected
+        # inventory independently rather than copying the inspector's traversal.
+        lines = [hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.name + '\n'
+                 for p in (self.info, self.privacy)]
+        expected = hashlib.sha256(''.join(lines).encode()).hexdigest()
+        for line in lines:
+            self.assertIn(line, ios)
+        self.assertIn('bundle-file-inventory-sha256 ' + expected, ios)
+        for key, value in self.original_info.items():
+            self.assertIn(f'{key} {value}\n', ios)
+        self.assertIn('DECLARATION PrivacyInfo.xcprivacy {}', ios)
+        self.assertIn('not a signed release audit', android)
+        self.assertIn('native behavior and signed-archive aggregate review NOT VERIFIED', ios)
+
+    def test_android_missing_artifacts(self):
+        for artifact in (self.apk, self.manifest):
+            with self.subTest(artifact=artifact.name):
+                original = artifact.read_bytes()
+                artifact.unlink()
+                try:
+                    self.assert_inspection_failure('android', 'FileNotFoundError')
+                finally:
+                    artifact.write_bytes(original)
+
+    def test_android_malformed_manifest(self):
+        self.manifest.write_text('<manifest')
+        self.assert_inspection_failure('android', 'ParseError')
+
+    def test_android_missing_uses_sdk(self):
+        self.manifest.write_text('<manifest/>')
+        self.assert_inspection_failure('android', 'missing resolved uses-sdk')
+
+    def test_android_unresolved_sdk_fields(self):
+        for field, original in (('minSdkVersion', '24'), ('targetSdkVersion', '35')):
+            for value in (None, 'unknown'):
+                with self.subTest(field=field, value=value):
+                    old = f'android:{field}="{original}"'
+                    new = '' if value is None else f'android:{field}="{value}"'
+                    self.manifest.write_text(self.original_manifest.replace(old, new))
+                    self.assert_inspection_failure('android', 'unresolved ' + field)
+
+    def test_android_flagged_permissions(self):
+        for permission in ('android.permission.INTERNET',
+                           'com.google.android.gms.permission.AD_ID',
+                           'com.android.vending.BILLING'):
+            with self.subTest(permission=permission):
+                self.manifest.write_text(self.original_manifest.replace(
+                    '</manifest>', f'<uses-permission android:name="{permission}"/></manifest>'))
+                self.assert_inspection_failure('android', 'INVESTIGATE unexpected release permissions')
+                self.assertIn(permission, (self.out / 'android-inspection.log').read_text())
+
+    def test_ios_missing_info(self):
+        self.info.unlink()
+        self.assert_inspection_failure('ios', 'FileNotFoundError')
+
+    def test_ios_malformed_info(self):
+        self.info.write_bytes(b'fictional malformed plist')
+        self.assert_inspection_failure('ios', 'InvalidFileException')
+
+    def test_ios_missing_required_info_keys(self):
+        for key in ('MinimumOSVersion', 'DTSDKName', 'DTXcode', 'CFBundleIdentifier'):
+            with self.subTest(key=key):
+                info = dict(self.original_info)
+                del info[key]
+                self.info.write_bytes(plistlib.dumps(info))
+                self.assert_inspection_failure('ios', 'missing ' + key)
+
+    def test_ios_missing_privacy_manifests(self):
+        self.privacy.unlink()
+        self.assert_inspection_failure('ios', 'no privacy manifests found')
+
+    def test_ios_malformed_privacy_manifest(self):
+        self.privacy.write_bytes(b'fictional malformed privacy plist')
+        self.assert_inspection_failure('ios', 'InvalidFileException')
+
+    def test_unreadable_artifacts(self):
+        # Inject PermissionError only for the selected read inside an actual
+        # inspector. No chmod assumption, source-capture change or SDK call.
+        shim = self.bin / 'inspection_io.py'
+        shim.write_text('''import os, pathlib, sys
+if len(sys.argv) == 3 and sys.argv[1] == '-':
+    source = sys.stdin.read()
+    selected = os.environ.get('UNREADABLE_ARTIFACT')
+    original = pathlib.Path.read_bytes
+    def read_bytes(path):
+        if str(path) == selected:
+            raise PermissionError('D29 fixture read denied')
+        return original(path)
+    pathlib.Path.read_bytes = read_bytes
+    sys.argv = sys.argv[1:]
+    exec(compile(source, '<stdin>', 'exec'), {'__name__': '__main__'})
+else:
+    os.execv(sys.executable, [sys.executable] + sys.argv[1:])
+''')
+        (self.bin / 'python3').unlink()
+        self.executable(self.bin / 'python3', 'exec "$REAL_PYTHON" "$IO_SHIM" "$@"')
+        for platform, artifact in (('android', self.apk), ('ios', self.info)):
+            with self.subTest(platform=platform):
+                self.assert_inspection_failure(
+                    platform, 'PermissionError: D29 fixture read denied',
+                    REAL_PYTHON=shutil.which('python3'), IO_SHIM=str(shim),
+                    UNREADABLE_ARTIFACT=str(artifact))
+
+    def test_failed_android_build_does_not_inspect_existing_artifacts(self):
+        self.executable(self.root / 'android/gradlew', '''
+if [ "$1" = --version ]; then exit 0; fi
+exit 41
+''')
+        rows = self.inspect(41)
+        self.assert_row(rows, 'android-build', 'FAIL', 41)
+        self.assert_row(rows, 'android-artifacts', 'BLOCKED', 41)
+        self.assertNotIn('android-inspection\t', rows)
+        self.assertFalse((self.out / 'android-inspection.command').exists())
+        self.assertFalse((self.out / 'android-inspection.log').exists())
+        self.assertTrue(self.apk.is_file())
+        self.assertTrue(self.manifest.is_file())
+        self.assert_row(rows, 'tests', 'PASS', 0)
+        self.assert_row(rows, 'ios-inspection', 'PASS', 0)
+
+    def test_failed_ios_build_does_not_inspect_existing_artifacts(self):
+        self.executable(self.bin / 'flutter', '''
+if [ "$1" = build ] && [ "$2" = ios ]; then exit 43; fi
+exit 0
+''')
+        rows = self.inspect(43)
+        self.assert_row(rows, 'ios-build', 'FAIL', 43)
+        self.assert_row(rows, 'ios-artifacts', 'BLOCKED', 127)
+        self.assertNotIn('ios-inspection\t', rows)
+        self.assertFalse((self.out / 'ios-inspection.command').exists())
+        self.assertFalse((self.out / 'ios-inspection.log').exists())
+        self.assertTrue(self.info.is_file())
+        self.assertTrue(self.privacy.is_file())
+        self.assert_row(rows, 'tests', 'PASS', 0)
+        self.assert_row(rows, 'android-inspection', 'PASS', 0)
+
+    def test_earlier_failure_survives_each_inspection_failure(self):
+        for platform, artifact in (('android', self.apk), ('ios', self.info)):
+            with self.subTest(platform=platform):
+                original = artifact.read_bytes()
+                artifact.unlink()
+                try:
+                    rows = self.assert_inspection_failure(
+                        platform, 'FileNotFoundError', expected_code=23, FORMAT_CODE='23')
+                    self.assert_row(rows, 'format', 'FAIL', 23)
+                    self.assert_row(rows, 'analyze', 'PASS', 0)
+                    self.assert_row(rows, 'tests', 'PASS', 0)
+                finally:
+                    artifact.write_bytes(original)
 
 
 if __name__ == '__main__':
