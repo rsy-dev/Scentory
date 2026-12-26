@@ -2,19 +2,59 @@
 # Local engineering checks only; no release signing, upload or global configuration.
 set -u
 set -o pipefail
+umask 077
 cd "$(dirname "$0")/.." || exit 1
-root=$PWD
+root=$(pwd -P) || exit 1
+cd "$root" || exit 1
 out=${1:-"$root/build/release-readiness/$(date -u +%Y%m%dT%H%M%SZ)-$$"}
+# Validate before creating anything: never hide source or follow output aliases.
+# Python is already a runner prerequisite; no additional dependency is needed.
+command -v python3 >/dev/null 2>&1 || exit 127
+command -v git >/dev/null 2>&1 || exit 127
+python3 - "$root" "$out" <<'PY_OUTPUT' || exit 1
+import os, pathlib, subprocess, sys
+try:
+    root = pathlib.Path(sys.argv[1]).resolve()
+    raw = pathlib.Path(sys.argv[2])
+    if ".." in raw.parts or any(part.lower() == ".git" for part in raw.parts):
+        raise ValueError("parent traversal")
+    out = pathlib.Path(os.path.abspath(raw))
+    for path in (out, *out.parents):
+        if path.is_symlink():
+            raise ValueError("symlink output component")
+    if out == root or out in root.parents or out.exists():
+        raise ValueError("existing output or source ancestor")
+    git_dirs = [pathlib.Path(subprocess.check_output(
+        ["git", "rev-parse", "--path-format=absolute", flag],
+        stderr=subprocess.DEVNULL).decode().strip()).resolve()
+        for flag in ("--git-dir", "--git-common-dir")]
+    if any(out == d or d in out.parents or out in d.parents for d in git_dirs):
+        raise ValueError("Git metadata overlap")
+    top = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], stderr=subprocess.DEVNULL)
+    if pathlib.Path(os.fsdecode(top).strip()).resolve() != root:
+        raise ValueError("not repository root")
+    paths = subprocess.check_output(["git", "ls-files", "-z"], stderr=subprocess.DEVNULL)
+    for name in paths.split(b"\0"):
+        if name:
+            source = root / os.fsdecode(name)
+            if source == out or out in source.parents or source in out.parents:
+                raise ValueError("tracked source overlap")
+except Exception:
+    print("Rejected ambiguous evidence output path or unavailable Git repository.", file=sys.stderr)
+    sys.exit(1)
+PY_OUTPUT
 # Never merge evidence from different invocations.
 mkdir -p "$(dirname "$out")" || exit 1
 mkdir "$out" || exit 1
 out=$(cd "$out" && pwd) || exit 1
 summary="$out/results.tsv"
-printf 'check\tstatus\texit_code\n' > "$summary"
+printf 'check\tstatus\texit_code\n' > "$summary" || exit 1
 overall=0
 record() {
-  printf '%s\t%s\t%s\n' "$1" "$2" "$3" | tee -a "$summary"
   if [ "$3" -ne 0 ] && [ "$overall" -eq 0 ]; then overall=$3; fi
+  if ! printf '%s\t%s\t%s\n' "$1" "$2" "$3" | tee -a "$summary"; then
+    if [ "$overall" -eq 0 ]; then overall=1; fi
+  fi
 }
 run() {
   local label=$1 code
@@ -27,26 +67,124 @@ run() {
   return "$code"
 }
 blocked() { record "$1" BLOCKED 127; }
-{
-  date -u '+%Y-%m-%dT%H:%M:%SZ'
-  git rev-parse HEAD
-  git status --porcelain=v1
-  printf 'JAVA_HOME=%s\nANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "${JAVA_HOME:-unset}" "${ANDROID_HOME:-unset}" "${ANDROID_SDK_ROOT:-unset}"
-} > "$out/candidate.txt"
-# Capture source changes as well as HEAD; ignored generated/build files are excluded.
-git diff --binary HEAD > "$out/candidate.patch"
+# The EXIT handler owns every post-capture exit, including failed cd and signals.
+initial_captured=0
+candidate_captured=0
+capture_source() {
+  python3 - "$root" "$out" "$1" <<'PY_SOURCE'
+import hashlib, json, os, pathlib, stat, subprocess, sys
+try:
+    root, out, destination = map(pathlib.Path, sys.argv[1:])
+    def git(*args):
+        return subprocess.check_output(['git', '-C', str(root), *args], stderr=subprocess.DEVNULL)
+    if out.resolve() != out or not out.is_dir():
+        raise ValueError('evidence directory changed')
+    tracked = set(git('ls-files', '-z').split(b'\0')) - {b''}
+    for name in tracked:
+        p = root / os.fsdecode(name)
+        if p == out or out in p.parents or p in out.parents:
+            raise ValueError('tracked evidence overlap')
+    head = git('rev-parse', '--verify', 'HEAD').decode().strip()
+    paths = sorted(set(git('ls-files', '-co', '--exclude-standard', '-z').split(b'\0')) - {b''})
+    entries = []
+    for name in paths:
+        p = root / os.fsdecode(name)
+        if out == p or out in p.parents:
+            continue
+        # Do not silently follow a replaced source directory outside the tree.
+        if any(parent.is_symlink() for parent in p.parents if parent != root):
+            raise ValueError('symlink source ancestor')
+        row = [name.hex()]
+        try:
+            mode = p.lstat().st_mode
+        except FileNotFoundError:
+            row += ['missing']
+        else:
+            row += [stat.S_IMODE(mode)]
+            if stat.S_ISLNK(mode):
+                row += ['link', hashlib.sha256(os.fsencode(os.readlink(p))).hexdigest()]
+            elif stat.S_ISREG(mode):
+                digest = hashlib.sha256()
+                with p.open('rb') as stream:
+                    for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+                        digest.update(chunk)
+                row += ['file', digest.hexdigest()]
+            else:
+                raise ValueError('unsupported source type')
+        entries.append(row)
+    destination.write_text(json.dumps({'head': head, 'entries': entries}, sort_keys=True) + '\n')
+except Exception:
+    print('Source identity capture failed; details withheld to avoid source disclosure.', file=sys.stderr)
+    sys.exit(1)
+PY_SOURCE
+}
+finish() {
+  local incoming=$? comparison
+  trap - EXIT
+  # A second catchable signal must not interrupt the final evidence record.
+  trap '' HUP INT TERM
+  if [ "$overall" -eq 0 ] && [ "$incoming" -ne 0 ]; then overall=$incoming; fi
+  if [ "$initial_captured" -eq 1 ] && [ "$candidate_captured" -eq 1 ]; then
+    if capture_source "$out/source-final.json" > "$out/source-final.log" 2>&1; then
+      python3 - "$out/source-initial.json" "$out/source-final.json" > "$out/source-stability.log" 2>&1 <<'PY_COMPARE'
+import json, sys
+try:
+    initial, final = [json.load(open(p)) for p in sys.argv[1:]]
+    before = {row[0]: row[1:] for row in initial['entries']}
+    after = {row[0]: row[1:] for row in final['entries']}
+    changed = sum(before.get(p) != after.get(p) for p in before.keys() | after.keys())
+    head_changed = initial['head'] != final['head']
+    print('HEAD changed:', head_changed)
+    print('Source identities changed:', changed)
+    sys.exit(1 if changed or head_changed else 0)
+except Exception:
+    print('Source comparison unavailable.')
+    sys.exit(2)
+PY_COMPARE
+      comparison=$?
+      case "$comparison" in
+        0) record source-stability PASS 0 ;;
+        1) record source-stability FAIL 1 ;;
+        *) record source-stability BLOCKED "$comparison" ;;
+      esac
+    else
+      record source-stability BLOCKED 1
+    fi
+  else
+    record source-stability BLOCKED 1
+  fi
+  printf 'Evidence: %s\nExit: %s\n' "$out" "$overall"
+  exit "$overall"
+}
+trap finish EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 for prerequisite in git flutter dart python3; do
   if ! command -v "$prerequisite" >/dev/null 2>&1; then blocked "prerequisite-$prerequisite"; fi
 done
 if [ "$overall" -ne 0 ]; then exit "$overall"; fi
-run source-inventory python3 - <<'PY_SOURCE'
-import hashlib, pathlib, subprocess
-files = subprocess.check_output(['git', 'ls-files', '-co', '--exclude-standard', '-z'])
-for name in sorted(set(files.split(b'\0')) - {b''}):
-    p = pathlib.Path(name.decode())
-    if p.is_file():
-        print(hashlib.sha256(p.read_bytes()).hexdigest(), p)
-PY_SOURCE
+if capture_source "$out/source-initial.json" > "$out/source-initial.log" 2>&1; then
+  initial_captured=1
+else
+  record source-inventory FAIL 1
+  exit "$overall"
+fi
+# Raw candidate patch/status stay local, with restricted permissions.
+capture_candidate() {
+  date -u '+%Y-%m-%dT%H:%M:%SZ' || return $?
+  git rev-parse --verify HEAD || return $?
+  git status --porcelain=v1 || return $?
+  printf 'JAVA_HOME=%s\nANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "${JAVA_HOME:-unset}" "${ANDROID_HOME:-unset}" "${ANDROID_SDK_ROOT:-unset}"
+  git diff --binary HEAD > "$out/candidate.patch" || return $?
+}
+if capture_candidate > "$out/candidate.txt" 2> "$out/candidate-error.log"; then
+  candidate_captured=1
+  record source-inventory PASS 0
+else
+  record candidate-capture FAIL 1
+  exit "$overall"
+fi
 run flutter-version flutter --version
 run dart-version dart --version
 run host uname -sm
@@ -135,5 +273,4 @@ PY
 else
   blocked ios-toolchain
 fi
-printf 'Evidence: %s\nExit: %s\n' "$out" "$overall"
 exit "$overall"
