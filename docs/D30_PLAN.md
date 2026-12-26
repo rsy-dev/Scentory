@@ -1,6 +1,6 @@
 # D30 — dependency and generation failure regression coverage
 
-Status: **plan prepared; implementation NOT RUN**. This defines one bounded tooling-test stage after [D29](D29_REPORT.md), not release approval or permission to implement the stage in this planning change.
+Status: **plan prepared; implementation NOT RUN**. This defines one bounded tooling-test stage after [D29](D29_REPORT.md), not release approval or implementation in this planning change.
 
 ## Evidence and scope decision
 
@@ -12,7 +12,7 @@ The only open PR at inspection was [#29](https://github.com/rsy-dev/Scentory/pul
 
 ## Single-stage scope and ordered acceptance criteria
 
-After plan review and separate implementation authorization, execute against then-current main. Change only `tool/test_verify_release_readiness.py`, a new `docs/D30_REPORT.md` and the D30 roadmap status. Reuse the existing temporary-repository/stub fixtures, adding only small test helpers as needed. Runner changes, artifact freshness, CI changes, dependencies, generated files, application/data/engine changes and broader prerequisite/toolchain coverage are excluded.
+After this D30 plan is reviewed and merged, execute against then-current main under the owner’s standing direction to proceed through the ROADMAP one stage at a time; that direction already authorizes implementation, with no additional implementation approval required. Change only `tool/test_verify_release_readiness.py`, a new `docs/D30_REPORT.md` and the D30 roadmap status. Reuse the existing temporary-repository/stub fixtures, adding only small test helpers as needed. Runner changes, artifact freshness, CI changes, dependencies, generated files, application/data/engine changes and broader prerequisite/toolchain coverage are excluded.
 
 1. **Checkpoint.** Record exact main revision and dirty state; recheck open PRs, ownership and the existing `ready`/first-failure contract. Preserve historical D15/D16/D28/D29 evidence. If the contract changes or ownership conflicts, stop and report before editing.
 2. **Dependency-install failure.** Make only the fixture's `flutter pub get --enforce-lockfile` invocation fail with a distinctive nonzero code. Assert exactly one `dependencies` FAIL with that code and the matching command/log; generation must not execute or create its command/log/result row. Format, analyze, tests, Android configuration/Gradle build and both inspectors, and iOS build must also remain uninvoked. Keep valid pre-existing synthetic Android/iOS artifacts present so they cannot mask the skipped checks.
@@ -24,7 +24,7 @@ Done means the two existing setup-failure branches have reproducible suppression
 
 ## Unchanged dependencies and release gates
 
-- **Engineering:** reviewed plan, separate implementation authorization, unchanged runner contract, uncontested file ownership, Git/Python/Bash and writable isolated temporary directories. Artifact freshness after a successful no-op build remains unverified, as recorded by D28/D29; this stage does not audit or fix it.
+- **Engineering:** reviewed and merged D30 plan, execution under the owner’s standing ROADMAP direction, unchanged runner contract, uncontested file ownership, Git/Python/Bash and writable isolated temporary directories. Artifact freshness after a successful no-op build remains unverified, as recorded by D28/D29; this stage does not audit or fix it.
 - **Owner/policy:** [release register](RELEASE_GATE_REGISTER.md) RG-O1 policy/operator/contact, RG-O2 markets/age bands/category, RG-O3 identity/accounts/signing and RG-O4 repository/fixture/asset rights and brand remain OPEN. Assignees remain owner-confirmed UNASSIGNED; no new approval or evidence is supplied. Existing policy summaries are dated evidence, not refreshed legal conclusions. Missing non-secret inputs retain the coordinator's existing item #6 route.
 - **Device/final binary:** RG-O5 and RG-M1–M6 remain BLOCKED on traceable candidate/build/install evidence, accessible physical Android/iOS devices, designated testers and bilingual core/accessibility/network/backup and signed-artifact checks. [D16 handoff](D16_CURRENT_CATALOG_HANDOFF.md) remains the procedure; D12–14/D16 are incomplete. Stub fixtures and passing automation cannot close these gates.
 - **Advertising/consent:** RG-F1 remains with separate Draft #29, including real UMP purpose/refusal/withdrawal mapping, native/device QA and Android ads-off release-build guard. The real adapter blocks banners; green CI is not consent or release approval. RG-F2/Pro stays deferred. Do not change or merge #29, activate ads, alter age eligibility, add consent controls/SDKs or touch production IDs/consoles.
