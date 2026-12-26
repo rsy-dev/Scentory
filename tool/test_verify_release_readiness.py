@@ -333,6 +333,115 @@ class SourceStability(RunnerFixture, unittest.TestCase):
         self.assert_stability(*self.run_fixture(), 'PASS', 0)
 
 
+class SetupFailures(RunnerFixture, unittest.TestCase):
+    """Setup failures suppress consumers but preserve independent probes."""
+
+    def setUp(self):
+        super().setUp()
+        # Mark every relevant invocation in ignored build output. Keep the
+        # original stubs, including Darwin and the actual Python inspectors.
+        self.calls = self.root / 'build/setup-calls'
+        self.env.update(CALLS=str(self.calls), DEPENDENCY_CODE='0',
+                        GENERATION_CODE='0', VERSION_CODE='0')
+        injections = {
+            'flutter': '''
+if [ "$*" = "--version" ]; then exit "$VERSION_CODE"; fi
+if [ "$*" = "pub get --enforce-lockfile" ]; then
+  echo "D30 dependency fixture exit $DEPENDENCY_CODE"
+  exit "$DEPENDENCY_CODE"
+fi
+''',
+            'dart': '''
+if [ "$*" = "run build_runner build" ]; then
+  echo "D30 generation fixture exit $GENERATION_CODE"
+  exit "$GENERATION_CODE"
+fi
+''',
+        }
+        for name in ('flutter', 'dart', 'java', 'uname', 'xcodebuild', 'xcrun',
+                     'python3', 'gradlew'):
+            path = (self.root / 'android/gradlew' if name == 'gradlew'
+                    else self.bin / name)
+            if path.is_symlink():
+                original = 'exec "' + str(path.resolve()) + '" "$@"\n'
+                path.unlink()
+            else:
+                original = path.read_text().split('\n', 1)[1]
+            marker = 'printf \'%s\\n\' "' + name + ' $*" >> "$CALLS"\n'
+            self.executable(path, marker + injections.get(name, '') + original)
+
+    def assert_row(self, rows, label, status, code):
+        self.assertEqual([r for r in rows.splitlines()
+                          if r.startswith(label + '\t')],
+                         [f'{label}\t{status}\t{code}'], rows)
+
+    def assert_setup_failure(self, label, code):
+        artifacts = {p: p.read_bytes() for p in (self.root / 'build').rglob('*')
+                     if p.is_file()}
+        for earlier_code in (0, 61):
+            with self.subTest(earlier_version_code=earlier_code):
+                self.out = self.root.parent / ('setup-' + str(earlier_code))
+                if self.calls.exists():
+                    self.calls.unlink()
+                result, rows = self.run_fixture(
+                    DEPENDENCY_CODE=str(code if label == 'dependencies' else 0),
+                    GENERATION_CODE=str(code if label == 'generation' else 0),
+                    VERSION_CODE=str(earlier_code))
+                self.assert_stability(result, rows, 'PASS', earlier_code or code)
+                self.assert_row(rows, 'source-stability', 'PASS', 0)
+                self.assert_row(rows, label, 'FAIL', code)
+                self.assert_row(rows, 'flutter-version',
+                                'FAIL' if earlier_code else 'PASS', earlier_code)
+                command = ('flutter pub get --enforce-lockfile' if label == 'dependencies'
+                           else 'dart run build_runner build')
+                self.assertEqual((self.out / (label + '.command')).read_text().strip(),
+                                 command)
+                diagnostic = 'dependency' if label == 'dependencies' else 'generation'
+                self.assertEqual((self.out / (label + '.log')).read_text(),
+                                 f'D30 {diagnostic} fixture exit {code}\n')
+                suppressed = ['format', 'analyze', 'tests', 'android-config',
+                              'gradle-version', 'android-build', 'android-inspection',
+                              'ios-build', 'ios-inspection']
+                expected_calls = ['flutter --version', 'dart --version', 'uname -sm',
+                                  'java -version', 'flutter pub get --enforce-lockfile',
+                                  'uname -s', 'xcodebuild -version',
+                                  'xcrun --sdk iphonesimulator --show-sdk-version']
+                if label == 'dependencies':
+                    suppressed.append('generation')
+                else:
+                    self.assert_row(rows, 'dependencies', 'PASS', 0)
+                    self.assertEqual((self.out / 'dependencies.command').read_text().strip(),
+                                     'flutter pub get --enforce-lockfile')
+                    self.assertEqual((self.out / 'dependencies.log').read_text(),
+                                     'D30 dependency fixture exit 0\n')
+                    expected_calls.insert(5, 'dart run build_runner build')
+                for skipped in suppressed:
+                    self.assertFalse(any(r.startswith(skipped + '\t')
+                                         for r in rows.splitlines()), rows)
+                    for suffix in ('.command', '.log'):
+                        self.assertFalse((self.out / (skipped + suffix)).exists())
+                for blocked in ('source-checks', 'android-artifacts', 'ios-artifacts'):
+                    self.assert_row(rows, blocked, 'BLOCKED', 127)
+                for probe in ('dart-version', 'host', 'java-version',
+                              'xcode-version', 'simulator-sdk'):
+                    self.assert_row(rows, probe, 'PASS', 0)
+                    self.assertTrue((self.out / (probe + '.command')).is_file())
+                    self.assertTrue((self.out / (probe + '.log')).is_file())
+                calls = self.calls.read_text().splitlines()
+                self.assertEqual([c for c in calls if not c.startswith('python3 ')],
+                                 expected_calls)
+                # Inline inspectors use `python3 - <root>`; snapshot helpers do not.
+                self.assertNotIn('python3 - ' + str(self.root), calls)
+                for artifact, contents in artifacts.items():
+                    self.assertEqual(artifact.read_bytes(), contents)
+
+    def test_dependency_failure_suppresses_consumers(self):
+        self.assert_setup_failure('dependencies', 47)
+
+    def test_generation_failure_suppresses_consumers(self):
+        self.assert_setup_failure('generation', 53)
+
+
 class ArtifactInspection(RunnerFixture, unittest.TestCase):
     """Exercise actual inline inspectors with fictional bytes and no SDKs."""
 
@@ -371,8 +480,9 @@ class ArtifactInspection(RunnerFixture, unittest.TestCase):
 
     def test_valid_artifact_hashes_fields_and_declarations(self):
         rows = self.inspect()
-        for platform in ('android', 'ios'):
-            self.assert_row(rows, platform + '-inspection', 'PASS', 0)
+        for label in ('dependencies', 'generation', 'format', 'analyze', 'tests',
+                      'android-inspection', 'ios-inspection'):
+            self.assert_row(rows, label, 'PASS', 0)
         android = (self.out / 'android-inspection.log').read_text()
         for artifact in (self.manifest, self.apk):
             digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
