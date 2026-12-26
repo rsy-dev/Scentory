@@ -3,16 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
+import '../data/ads.dart';
 import 'catalog_screen.dart';
 import 'language.dart';
 
-/// No consent or entitlement toggles: there is no SDK to authorize or purchase.
-class SettingsScreen extends ConsumerWidget {
+/// Local eligibility and SDK privacy choices are independent of free app access.
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  bool _eligibilityDialogOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
     final language = ref.watch(languagePreferenceProvider);
+    final ads = ref.watch(adsControllerProvider);
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr('설정 및 개인정보', 'Settings and privacy')),
@@ -102,8 +111,8 @@ class SettingsScreen extends ConsumerWidget {
           ),
           Text(
             context.tr(
-              '이 빌드에는 로그인, 서버, 광고, 분석, 원격 오류 보고, AI API 또는 결제 SDK가 없습니다. 앱은 장식용 병 색상을 포함한 레시피, 컬렉션, 언어 설정을 기기 내 SQLite에 저장하며 개발자에게 전송하지 않습니다. 검색어와 저장하지 않은 배합은 메모리에만 유지됩니다.',
-              'This build has no account, server, advertising, analytics, remote crash reporting, AI API or billing SDK. Recipes (including decorative bottle colors), collections and language preferences are stored in SQLite on this device and are not sent to the developer. Searches and unsaved blends remain in memory.',
+              '이 빌드에는 로그인, 서버, 분석, 원격 오류 보고, AI API 또는 결제 SDK가 없습니다. 광고 및 동의 SDK는 포함되어 있지만 동의 요건을 확인할 수 없으면 광고는 차단됩니다. 앱은 장식용 병 색상을 포함한 레시피, 컬렉션, 언어 및 광고 이용 설정을 기기 내 SQLite에 저장하며 개발자에게 전송하지 않습니다. 검색어와 저장하지 않은 배합은 메모리에만 유지됩니다.',
+              'This build has no account, server, analytics, remote crash reporting, AI API or billing SDK. Advertising and consent SDKs are included, but ads remain blocked when consent requirements cannot be established. Recipes (including decorative bottle colors), collections and language and ad eligibility preferences are stored in SQLite on this device and are not sent to the developer. Searches and unsaved blends remain in memory.',
             ),
           ),
           Text(
@@ -119,10 +128,46 @@ class SettingsScreen extends ConsumerWidget {
           ),
           Text(
             context.tr(
-              '광고 및 추적: 사용하지 않음. 현재 수집할 광고 동의나 철회할 광고 동의가 없습니다. 언어 선택이나 앱 사용은 향후 광고·추적 동의를 의미하지 않습니다. 향후 SDK 도입 시 별도의 정책 검토와 동의·철회 흐름을 제공해야 합니다.',
-              'Advertising and tracking: not used. There is no advertising consent to collect or withdraw in this build. Language selection and app use do not authorize future advertising or tracking. Any future SDK requires a policy review and appropriate consent and withdrawal controls.',
+              '광고 선택은 앱 사용과 별개이며, 성인임을 선택해도 법적 동의나 보호자 동의를 뜻하지 않습니다. 18세 미만, 건너뜀, 알 수 없음 또는 동의 흐름 오류에서는 광고를 요청하지 않습니다. 언제든 광고를 끌 수 있습니다. 광고 끄기는 Google 동의 철회와 다릅니다. 필요한 경우 개인정보 선택 관리에서 동의를 변경하세요.',
+              'Ad eligibility is separate from app access. Selecting adult does not establish legal or parental consent. No ads are requested for under 18, skipped, unknown, or consent-flow error states. You can keep ads off at any time. Turning ads off does not withdraw Google consent. Use Privacy choices when available to change that consent.',
             ),
           ),
+          const SizedBox(height: 12),
+          if (!ads.adsEnabled || !ads.adultSelected) ...[
+            OutlinedButton.icon(
+              key: const ValueKey('ads-eligibility'),
+              onPressed: () => _showAdEligibility(context, ads),
+              icon: const Icon(Icons.tune_rounded),
+              label: Text(context.tr('광고 설정', 'Ad preferences')),
+            ),
+          ] else ...[
+            OutlinedButton.icon(
+              key: const ValueKey('ads-disable'),
+              onPressed: ads.keepAdsOff,
+              icon: const Icon(Icons.block_outlined),
+              label: Text(context.tr('광고 끄기', 'Keep ads off')),
+            ),
+            if (ads.readiness == AdReadiness.unavailable ||
+                ads.readiness == AdReadiness.error)
+              TextButton(
+                onPressed: ads.refreshConsent,
+                child: Text(context.tr('동의 확인 다시 시도', 'Retry consent check')),
+              ),
+          ],
+          if (ads.privacyOptionsRequired)
+            TextButton(
+              key: const ValueKey('ads-privacy-options'),
+              onPressed: ads.consentBusy ? null : ads.showPrivacyOptions,
+              child: Text(context.tr('개인정보 선택 관리', 'Privacy choices')),
+            ),
+          if (ads.readiness == AdReadiness.unavailable ||
+              ads.readiness == AdReadiness.error)
+            Text(
+              context.tr(
+                '광고가 차단되어 있습니다. 앱의 모든 기능은 계속 무료로 이용할 수 있습니다.',
+                'Ads are blocked. All app features remain free to use.',
+              ),
+            ),
           const SizedBox(height: 24),
           Text(
             context.tr('Pro · 준비 중', 'Pro · Not available'),
@@ -151,5 +196,53 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _showAdEligibility(
+    BuildContext context,
+    AdsController ads,
+  ) async {
+    if (_eligibilityDialogOpen) return;
+    _eligibilityDialogOpen = true;
+    try {
+      final selected = await showDialog<AdEligibility>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(context.tr('광고 이용 설정', 'Ad eligibility')),
+          scrollable: true,
+          content: Text(
+            context.tr(
+              '이 선택은 광고 이용 여부에만 사용됩니다. 앱은 누구나 계속 이용할 수 있습니다. 성인임을 선택하면 Google의 개인정보 선택 화면이 이어질 수 있습니다. 성인임은 보호자나 법적 동의를 뜻하지 않습니다.',
+              'This choice is only for ad eligibility. The app remains available to everyone. If you select adult, Google privacy choices may follow. An adult self-declaration is not parental or legal consent.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, AdEligibility.unknown),
+              child: Text(context.tr('건너뛰기', 'Skip')),
+            ),
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, AdEligibility.under18),
+              child: Text(context.tr('18세 미만', 'Under 18')),
+            ),
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, AdEligibility.adult),
+              child: Text(context.tr('성인', 'Adult')),
+            ),
+          ],
+        ),
+      );
+      if (!context.mounted) return;
+      if (selected == AdEligibility.adult) {
+        await ads.selectAdult();
+      } else {
+        ads.keepAdsOff(under18: selected == AdEligibility.under18);
+      }
+    } finally {
+      _eligibilityDialogOpen = false;
+    }
   }
 }
