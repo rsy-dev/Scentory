@@ -9,6 +9,9 @@ import tempfile
 import unittest
 
 RUNNER = Path(__file__).with_name('verify_release_readiness.sh').resolve()
+APK = 'build/app/outputs/apk/debug/app-debug.apk'
+MANIFEST = 'build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml'
+
 
 
 class RunnerFailures(unittest.TestCase):
@@ -16,6 +19,7 @@ class RunnerFailures(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()
             (root / 'tool').mkdir()
+            (root / '.gitignore').write_text('build/\n')
             shutil.copy2(RUNNER, root / 'tool' / RUNNER.name)
             subprocess.run(['git', 'init', '-q', str(root)], check=True)
             subprocess.run(['git', '-C', str(root), '-c', 'user.name=Fixture',
@@ -95,11 +99,27 @@ class RunnerFixture:
         (self.root / 'source.txt').write_text('fixture source\n')
         (self.root / '.gitignore').write_text('build/\n')
         (self.root / 'android').mkdir()
-        self.executable(self.root / 'android/gradlew', 'exit 0')
+        self.executable(self.root / 'android/gradlew', """
+if [ "$*" = --version ]; then exit "${GRADLE_VERSION_CODE:-0}"; fi
+if [ "$*" != "assembleDebug processReleaseMainManifest" ]; then exit 89; fi
+python3 -c '
+import os
+from pathlib import Path
+root = Path.cwd().parent
+paths = [root / os.environ[key] for key in ("APK_PATH", "MANIFEST_PATH")]
+assert all(not os.path.lexists(p) for p in paths), "old Android output at build entry"
+for path, key in zip(paths, ("APK_HEX", "MANIFEST_HEX")):
+    contents = os.environ[key]
+    if contents != "absent":
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(bytes.fromhex(contents))
+' || exit $?
+exit "${ANDROID_BUILD_CODE:-0}"
+""")
         for name in ('dirname', 'mkdir', 'date', 'tee', 'python3'):
             (self.bin / name).symlink_to(shutil.which(name))
         self.executable(self.bin / 'git', '''
-if [ "$1" = -C ]; then shift 2; fi
+if [ "$1" = -C ]; then cd "$2" || exit $?; shift 2; fi
 if [ "$GIT_FAILURE" = initial ] && [ "$1" = ls-files ] && [ "$2" = -co ]; then exit 19; fi
 if [ "$GIT_FAILURE" = candidate ] && [ "$1" = diff ]; then exit 19; fi
 if [ -f evidence/fail-capture ] && [ "$1" = ls-files ] && [ "$2" = -co ]; then exit 19; fi
@@ -118,8 +138,8 @@ exit 0
         for name in ('java', 'xcodebuild', 'xcrun'):
             self.executable(self.bin / name, 'exit 0')
         self.executable(self.bin / 'uname', 'echo Darwin')
-        # Ignored build products only make the existing artifact inspectors pass.
-        # They are fixtures, not outputs from an SDK or physical acceptance.
+        # Pre-existing sentinels must be removed before the exact Android build
+        # stub regenerates fictional bytes. iOS remains an inspection fixture.
         manifest = self.root / 'build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml'
         manifest.parent.mkdir(parents=True)
         manifest.write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/></manifest>')
@@ -139,7 +159,10 @@ exit 0
         self.git('commit', '-qm', 'fixture')
         self.env = dict(os.environ, PATH=str(self.bin),
                         REAL_GIT=shutil.which('git'), GIT_FAILURE='',
-                        MUTATION='pass', FORMAT_CODE='0')
+                        MUTATION='pass', FORMAT_CODE='0',
+                        APK_PATH=APK, MANIFEST_PATH=MANIFEST,
+                        APK_HEX=apk.read_bytes().hex(),
+                        MANIFEST_HEX=manifest.read_bytes().hex())
         self.env.pop('JAVA_HOME', None)
 
     @staticmethod
@@ -400,8 +423,8 @@ fi
                 self.assertEqual((self.out / (label + '.log')).read_text(),
                                  f'D30 {diagnostic} fixture exit {code}\n')
                 suppressed = ['format', 'analyze', 'tests', 'android-config',
-                              'gradle-version', 'android-build', 'android-inspection',
-                              'ios-build', 'ios-inspection']
+                              'gradle-version', 'android-artifact-preparation',
+                              'android-build', 'android-inspection', 'ios-build', 'ios-inspection']
                 expected_calls = ['flutter --version', 'dart --version', 'uname -sm',
                                   'java -version', 'flutter pub get --enforce-lockfile',
                                   'uname -s', 'xcodebuild -version',
@@ -512,7 +535,8 @@ exit 0
         for label in ('source-inventory', 'source-stability', 'flutter-version',
                       'dart-version', 'host', 'java-version', 'dependencies',
                       'generation', 'analyze', 'tests', 'android-config',
-                      'gradle-version', 'android-build', 'android-inspection'):
+                      'gradle-version', 'android-artifact-preparation',
+                      'android-build', 'android-inspection'):
             self.assert_row(rows, label, 'PASS', 0)
         self.assert_row(rows, 'format', 'FAIL' if earlier_code else 'PASS', earlier_code)
         self.assertEqual((self.out / 'format.command').read_text().strip(),
@@ -608,6 +632,10 @@ class ArtifactInspection(RunnerFixture, unittest.TestCase):
         # Separate evidence per subcase, outside the source inventory.
         self.run_number += 1
         self.out = self.root.parent / ('inspection-' + str(self.run_number))
+        # Preserve the inspector-negative cases, but inject their desired bytes
+        # (or absence) during the build, after preparation removes the sentinels.
+        for key, path in (('APK_HEX', self.apk), ('MANIFEST_HEX', self.manifest)):
+            env.setdefault(key, path.read_bytes().hex() if path.exists() else 'absent')
         result, rows = self.run_fixture(**env)
         self.assert_stability(result, rows, 'PASS', expected_code)
         return rows
@@ -742,11 +770,7 @@ else:
                     UNREADABLE_ARTIFACT=str(artifact))
 
     def test_failed_android_build_does_not_inspect_existing_artifacts(self):
-        self.executable(self.root / 'android/gradlew', '''
-if [ "$1" = --version ]; then exit 0; fi
-exit 41
-''')
-        rows = self.inspect(41)
+        rows = self.inspect(41, ANDROID_BUILD_CODE='41')
         self.assert_row(rows, 'android-build', 'FAIL', 41)
         self.assert_row(rows, 'android-artifacts', 'BLOCKED', 41)
         self.assertNotIn('android-inspection\t', rows)
@@ -786,6 +810,390 @@ exit 0
                     self.assert_row(rows, 'tests', 'PASS', 0)
                 finally:
                     artifact.write_bytes(original)
+
+
+class AndroidRegeneration(RunnerFixture, unittest.TestCase):
+    """Deterministic regeneration and preparation faults; no real SDK commands."""
+
+    def setUp(self):
+        super().setUp()
+        self.apk, self.manifest = self.root / APK, self.root / MANIFEST
+        self.calls = self.root / 'build/d32-calls'
+        self.env.update(CALLS=str(self.calls), PREP_FAULT='', CONFIG_CODE='0')
+        (self.root / 'build/unrelated').write_bytes(b'preserve unrelated output')
+        self.protected = {p: p.read_bytes() for p in (self.root / 'build').rglob('*')
+                          if p.is_file() and p not in (self.apk, self.manifest)}
+        self.serial = 0
+        for name in ('gradlew', 'flutter'):
+            path = self.root / 'android/gradlew' if name == 'gradlew' else self.bin / name
+            original = path.read_text().split('\n', 1)[1]
+            marker = '''
+case "$*" in
+  --version) echo gradle-version >> "$CALLS" ;;
+  'assembleDebug processReleaseMainManifest') echo android-build >> "$CALLS" ;;
+esac
+''' if name == 'gradlew' else '''
+if [ "$*" = 'build apk --debug --config-only --no-pub' ]; then
+  echo android-config >> "$CALLS"
+  exit "$CONFIG_CODE"
+fi
+if [ "$*" = 'build ios --simulator --debug --no-codesign --no-pub' ]; then
+  echo ios-build >> "$CALLS"
+fi
+'''
+            self.executable(path, marker + original)
+        git_stub = self.bin / 'git'
+        self.executable(git_stub, '''
+if [ "$PREP_FAULT" = prerequisite ] && [ "$3" = check-ignore ]; then exit 127; fi
+''' + git_stub.read_text().split('\n', 1)[1])
+        # Inject only inside preparation, after normal source captures; the
+        # real inline code still performs validation, deletion and verification.
+        shim = self.bin / 'preparation_io.py'
+        shim.write_text('''import os, pathlib, sys
+args = sys.argv[1:]
+if args and args[0] == '-':
+    source = sys.stdin.read()
+    label = None
+    if len(args) == 4 and args[3] == 'android-artifact-preparation':
+        label = 'android-artifact-preparation'
+        mode = os.environ.get('PREP_FAULT')
+        original_unlink, original_lstat = pathlib.Path.unlink, pathlib.Path.lstat
+        removed = []
+        def unlink(path, *a, **kw):
+            if mode == 'remove-first' or (mode == 'remove-second' and removed):
+                raise PermissionError('D32 injected unlink failure')
+            result = original_unlink(path, *a, **kw)
+            removed.append(str(path))
+            return result
+        def lstat(path, *a, **kw):
+            if removed and str(path) in removed:
+                if mode == 'verify-error':
+                    raise PermissionError('D32 injected verification failure')
+                if mode == 'verify-present':
+                    return original_lstat(pathlib.Path(args[1]) / 'build/unrelated')
+            return original_lstat(path, *a, **kw)
+        pathlib.Path.unlink, pathlib.Path.lstat = unlink, lstat
+    elif len(args) == 2:
+        label = 'android-inspection' if 'merged_manifest' in source else 'ios-inspection'
+    if label:
+        with open(os.environ['CALLS'], 'a') as stream:
+            stream.write(label + '\\n')
+    sys.argv = args
+    exec(compile(source, '<stdin>', 'exec'), {'__name__': '__main__'})
+else:
+    os.execv(sys.executable, [sys.executable] + args)
+''')
+        (self.bin / 'python3').unlink()
+        self.executable(self.bin / 'python3', 'exec "$REAL_PYTHON" "$PREP_SHIM" "$@"')
+        self.env.update(REAL_PYTHON=shutil.which('python3'), PREP_SHIM=str(shim))
+
+    def exercise(self, preparation=0, inspection=0, build=0, version=0,
+                 earlier=0, config=0, output=None, **env):
+        self.serial += 1
+        self.out = output or self.root.parent / ('regeneration-' + str(self.serial))
+        if self.calls.exists():
+            self.calls.unlink()
+        result, rows = self.run_fixture(
+            FORMAT_CODE=str(earlier), GRADLE_VERSION_CODE=str(version),
+            ANDROID_BUILD_CODE=str(build), CONFIG_CODE=str(config), **env)
+        code = earlier or config or version or preparation or build or inspection
+        self.assert_stability(result, rows, 'PASS', code)
+        expected = [('source-inventory', 'PASS', 0)]
+        for label in ('flutter-version', 'dart-version', 'host', 'java-version',
+                      'dependencies', 'generation', 'format', 'analyze', 'tests',
+                      'android-config'):
+            value = earlier if label == 'format' else config if label == 'android-config' else 0
+            expected.append((label, 'FAIL' if value else 'PASS', value))
+        markers = ['android-config']
+        if not config:
+            expected.extend([('gradle-version', 'FAIL' if version else 'PASS', version),
+                             ('android-artifact-preparation',
+                              'BLOCKED' if preparation == 127 else 'FAIL' if preparation else 'PASS',
+                              preparation)])
+            markers.extend(('gradle-version', 'android-artifact-preparation'))
+            if not preparation:
+                expected.append(('android-build', 'FAIL' if build else 'PASS', build))
+                markers.append('android-build')
+                if not build:
+                    expected.append(('android-inspection', 'FAIL' if inspection else 'PASS', inspection))
+                    markers.append('android-inspection')
+            if preparation or build:
+                expected.append(('android-artifacts', 'BLOCKED', preparation or build))
+        else:
+            expected.append(('android-artifacts', 'BLOCKED', 127))
+        expected.extend((label, 'PASS', 0) for label in (
+            'xcode-version', 'simulator-sdk', 'ios-build', 'ios-inspection', 'source-stability'))
+        markers.extend(('ios-build', 'ios-inspection'))
+        self.assertEqual(rows.splitlines(), ['check\tstatus\texit_code'] +
+                         ['\t'.join(map(str, row)) for row in expected])
+        self.assertEqual(self.calls.read_text().splitlines(), markers)
+        for label in ('android-config', 'gradle-version', 'android-artifact-preparation',
+                      'android-build', 'android-inspection', 'ios-build', 'ios-inspection'):
+            for suffix in ('.command', '.log'):
+                self.assertEqual((self.out / (label + suffix)).is_file(), label in markers)
+        if not config:
+            self.assertEqual((self.out / 'android-artifact-preparation.command').read_text().strip(),
+                             'prepare_android_artifacts')
+        if not config and not preparation:
+            log = (self.out / 'android-artifact-preparation.log').read_text()
+            self.assertEqual(log.splitlines(), [
+                'Removal completed or already absent: ' + APK,
+                'Removal completed or already absent: ' + MANIFEST,
+                APK + ' ABSENT', MANIFEST + ' ABSENT'])
+            self.assertEqual((self.out / 'android-build.command').read_text().strip(),
+                             './gradlew assembleDebug processReleaseMainManifest')
+        for path, contents in self.protected.items():
+            self.assertEqual(path.read_bytes(), contents)
+        return rows
+
+    def assert_absent(self, *paths):
+        for path in paths or (self.apk, self.manifest):
+            self.assertFalse(os.path.lexists(path), str(path))
+
+    def test_regenerated_outputs_and_identical_bytes(self):
+        # One control changes bytes; the other deliberately regenerates the
+        # exact old bytes. Neither depends on timestamps or changed digests.
+        for identical in (False, True):
+            with self.subTest(identical=identical):
+                old = {p: p.read_bytes() for p in (self.apk, self.manifest)}
+                apk_bytes = old[self.apk] if identical else b'new fictional APK'
+                self.exercise(APK_HEX=apk_bytes.hex())
+                for path in (self.apk, self.manifest):
+                    expected = apk_bytes if path == self.apk else old[path]
+                    self.assertEqual(path.read_bytes(), expected)
+                    digest = hashlib.sha256(expected).hexdigest()
+                    self.assertIn(f'{path.relative_to(self.root)} sha256={digest}',
+                                  (self.out / 'android-inspection.log').read_text())
+
+    def test_successful_noop_rejects_old_outputs_and_preserves_earlier_failure(self):
+        for earlier in (0, 23):
+            with self.subTest(earlier=earlier):
+                self.apk.write_bytes(bytes.fromhex(self.env['APK_HEX'])
+                                     if self.env['APK_HEX'] != 'absent' else b'fixture only')
+                self.manifest.write_text('<manifest/>')
+                self.exercise(inspection=1, earlier=earlier, APK_HEX='absent', MANIFEST_HEX='absent')
+                self.assert_absent()
+                self.assertIn('FileNotFoundError', (self.out / 'android-inspection.log').read_text())
+
+    def test_partial_regeneration(self):
+        originals = dict(APK_HEX=self.env['APK_HEX'], MANIFEST_HEX=self.env['MANIFEST_HEX'])
+        for missing in ('APK_HEX', 'MANIFEST_HEX'):
+            with self.subTest(missing=missing):
+                self.exercise(inspection=1, **dict(originals, **{missing: 'absent'}))
+                self.assert_absent(self.apk if missing == 'APK_HEX' else self.manifest)
+                self.assertTrue((self.manifest if missing == 'APK_HEX' else self.apk).is_file())
+
+    def test_initially_absent_leaves_and_parents(self):
+        originals = dict(APK_HEX=self.env['APK_HEX'], MANIFEST_HEX=self.env['MANIFEST_HEX'])
+        for parents in (False, True):
+            for noop in (False, True):
+                with self.subTest(parents=parents, noop=noop):
+                    for path in (self.apk, self.manifest):
+                        if path.exists():
+                            path.unlink()
+                        if parents:
+                            parent = path.parent
+                            while parent != self.root / 'build':
+                                if parent.exists():
+                                    try:
+                                        parent.rmdir()
+                                    except OSError:
+                                        break
+                                parent = parent.parent
+                    self.exercise(inspection=1 if noop else 0,
+                                  **(dict(APK_HEX='absent', MANIFEST_HEX='absent') if noop else originals))
+                    if noop:
+                        self.assert_absent()
+                    else:
+                        self.assertTrue(self.apk.is_file())
+                        self.assertTrue(self.manifest.is_file())
+
+    def assert_rejected(self, **kwargs):
+        def identity(path):
+            if path.is_symlink():
+                return ('link', os.readlink(path))
+            if not path.exists():
+                return ('absent',)
+            if path.is_file():
+                return ('file', path.read_bytes())
+            return ('other', path.lstat().st_mode)
+        before = [identity(p) for p in (self.apk, self.manifest)]
+        self.exercise(preparation=1, **kwargs)
+        self.assertEqual([identity(p) for p in (self.apk, self.manifest)], before)
+        self.assertIn('unsafe-path rejection; neither leaf removed',
+                      (self.out / 'android-artifact-preparation.log').read_text())
+
+    def test_symlink_leaves_including_dangling(self):
+        external = self.root.parent / 'external-file'
+        external.write_bytes(b'external untouched')
+        for path in (self.apk, self.manifest):
+            original = path.read_bytes()
+            for dangling in (False, True):
+                with self.subTest(path=path.name, dangling=dangling):
+                    path.unlink()
+                    path.symlink_to(external.with_name('absent') if dangling else external)
+                    self.assert_rejected()
+                    self.assertEqual(external.read_bytes(), b'external untouched')
+                    path.unlink()
+                    path.write_bytes(original)
+
+    def test_symlink_ancestors_including_dangling(self):
+        for path in (self.apk, self.manifest):
+            parent = path.parent
+            backup = self.root.parent / (path.name + '-parent')
+            parent.rename(backup)
+            try:
+                for dangling in (False, True):
+                    with self.subTest(path=path.name, dangling=dangling):
+                        parent.symlink_to(backup.with_name('absent-parent') if dangling else backup,
+                                          target_is_directory=True)
+                        try:
+                            saved = (backup / path.name).read_bytes()
+                            self.assert_rejected()
+                            self.assertEqual((backup / path.name).read_bytes(), saved)
+                        finally:
+                            parent.unlink()
+            finally:
+                backup.rename(parent)
+
+    def test_directory_and_special_leaves(self):
+        for path in (self.apk, self.manifest):
+            original = path.read_bytes()
+            for special in (False, True):
+                with self.subTest(path=path.name, special=special):
+                    path.unlink()
+                    if special:
+                        os.mkfifo(path)
+                    else:
+                        path.mkdir()
+                        (path / 'preserve').write_text('untouched')
+                    self.assert_rejected()
+                    if special:
+                        path.unlink()
+                    else:
+                        self.assertEqual((path / 'preserve').read_text(), 'untouched')
+                        (path / 'preserve').unlink()
+                        path.rmdir()
+                    path.write_bytes(original)
+
+    def test_non_directory_ancestor(self):
+        parent = self.manifest.parent
+        backup = self.root.parent / 'manifest-parent'
+        parent.rename(backup)
+        parent.write_text('ancestor sentinel')
+        # Path.exists may raise ENOTDIR on some Python versions; directly
+        # assert the unaffected first leaf and unsafe-step diagnostic here.
+        apk = self.apk.read_bytes()
+        self.exercise(preparation=1)
+        self.assertEqual(self.apk.read_bytes(), apk)
+        self.assertEqual(parent.read_text(), 'ancestor sentinel')
+        self.assertTrue((backup / self.manifest.name).is_file())
+        self.assertIn('unsafe-path rejection', (self.out / 'android-artifact-preparation.log').read_text())
+
+    def test_tracked_targets_and_overlaps(self):
+        # Separate temporary fixtures for Git index shapes; no reset/cleanup of
+        # a user's index, and both prevalidation targets remain untouched.
+        for shape in ('apk', 'manifest', 'ancestor', 'descendant'):
+            with self.subTest(shape=shape):
+                fixture = AndroidRegeneration(methodName='test_tracked_targets_and_overlaps')
+                fixture.setUp()
+                try:
+                    target = fixture.manifest
+                    if shape == 'apk':
+                        target = fixture.apk
+                    elif shape == 'ancestor':
+                        target.unlink()
+                        target.parent.rmdir()
+                        target = target.parent
+                        target.write_text('tracked ancestor')
+                    elif shape == 'descendant':
+                        target.unlink()
+                        target.mkdir()
+                        target = target / 'tracked-child'
+                        target.write_text('tracked descendant')
+                    fixture.git('add', '-f', str(target))
+                    fixture.git('commit', '-qm', 'tracked overlap fixture')
+                    fixture.assert_rejected()
+                finally:
+                    fixture.doCleanups()
+
+    def test_git_metadata_overlap(self):
+        # A valid nonstandard repository can keep its Git directory under an
+        # ignored build parent. Never remove a leaf inside that metadata.
+        original = self.manifest.read_bytes()
+        self.manifest.unlink()
+        self.manifest.parent.rmdir()
+        (self.root / '.git').rename(self.manifest.parent)
+        (self.root / '.git').write_text('gitdir: ' + str(self.manifest.parent) + '\n')
+        self.manifest.write_bytes(original)
+        metadata = {p.relative_to(self.manifest.parent): p.read_bytes()
+                    for p in self.manifest.parent.rglob('*') if p.is_file()}
+        self.assert_rejected()
+        self.assertEqual({p.relative_to(self.manifest.parent): p.read_bytes()
+                          for p in self.manifest.parent.rglob('*') if p.is_file()}, metadata)
+
+    def test_not_ignored_output_is_rejected(self):
+        (self.root / '.gitignore').write_text('build/ios/\nbuild/unrelated\nbuild/d32-calls\n')
+        self.assert_rejected()
+
+    def test_evidence_overlap(self):
+        self.manifest.unlink()
+        self.manifest.parent.rmdir()
+        self.assert_rejected(output=self.manifest.parent)
+        self.assert_absent(self.manifest)
+
+    def test_prerequisite_unavailable(self):
+        before = [p.read_bytes() for p in (self.apk, self.manifest)]
+        self.exercise(preparation=127, PREP_FAULT='prerequisite')
+        self.assertEqual([p.read_bytes() for p in (self.apk, self.manifest)], before)
+        self.assertEqual((self.out / 'android-artifact-preparation.log').read_text(),
+                         'Android preparation prerequisite unavailable.\n')
+
+    def test_removal_and_absence_verification_failures(self):
+        originals = {p: p.read_bytes() for p in (self.apk, self.manifest)}
+        for fault in ('remove-first', 'remove-second', 'verify-error', 'verify-present'):
+            for earlier in (0, 23):
+                with self.subTest(fault=fault, earlier=earlier):
+                    for path, contents in originals.items():
+                        path.write_bytes(contents)
+                    self.exercise(preparation=1, earlier=earlier, PREP_FAULT=fault)
+                    diagnostic = 'removal failure' if fault.startswith('remove') else 'inability to verify absence'
+                    self.assertIn(diagnostic, (self.out / 'android-artifact-preparation.log').read_text())
+                    for index, path in enumerate((self.apk, self.manifest)):
+                        retained = fault == 'remove-first' or (fault == 'remove-second' and index == 1)
+                        if retained:
+                            self.assertEqual(path.read_bytes(), originals[path])
+                        else:
+                            self.assert_absent(path)
+
+    def test_version_and_build_failures_preserve_first_error(self):
+        self.exercise(version=31)
+        self.exercise(build=41)
+        self.assertTrue(self.apk.is_file())
+        self.assertTrue(self.manifest.is_file())
+
+    def test_config_failure_does_not_prepare_or_delete(self):
+        before = [p.read_bytes() for p in (self.apk, self.manifest)]
+        self.exercise(config=42)
+        self.assertEqual([p.read_bytes() for p in (self.apk, self.manifest)], before)
+
+    def test_repeated_invocation_isolates_evidence(self):
+        self.exercise()
+        first = self.out
+        evidence = {p.name: p.read_bytes() for p in first.iterdir() if p.is_file()}
+        self.exercise(inspection=1, APK_HEX='absent', MANIFEST_HEX='absent')
+        self.assert_absent()
+        self.assertNotEqual(first, self.out)
+        self.assertEqual({p.name: p.read_bytes() for p in first.iterdir() if p.is_file()}, evidence)
+        # Existing evidence is rejected before any step, preserving both runs.
+        second = {p.name: p.read_bytes() for p in self.out.iterdir() if p.is_file()}
+        calls = self.calls.read_bytes()
+        result, _ = self.run_fixture(output=first)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('Rejected ambiguous evidence output path', result.stderr)
+        self.assertEqual(self.calls.read_bytes(), calls)
+        self.assertEqual({p.name: p.read_bytes() for p in first.iterdir() if p.is_file()}, evidence)
+        self.assertEqual({p.name: p.read_bytes() for p in self.out.iterdir() if p.is_file()}, second)
 
 
 if __name__ == '__main__':
