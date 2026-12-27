@@ -442,6 +442,154 @@ fi
         self.assert_setup_failure('generation', 53)
 
 
+class IosToolchainGates(RunnerFixture, unittest.TestCase):
+    """Isolate short-circuit gates with valid, pre-existing fictional artifacts."""
+
+    def setUp(self):
+        super().setUp()
+        self.calls = self.root / 'build/toolchain-calls'
+        self.env.update(CALLS=str(self.calls), GATE_HOST='Darwin',
+                        XCODE_CODE='0', SDK_CODE='0')
+        replacements = {
+            'uname': '''
+if [ "$*" = -sm ]; then echo 'D31 host fixture'; exit 0; fi
+if [ "$*" = -s ]; then echo "$GATE_HOST"; exit 0; fi
+exit 89
+''',
+            'xcodebuild': '''
+if [ "$*" != -version ]; then exit 89; fi
+echo "D31 Xcode fixture exit $XCODE_CODE"
+exit "$XCODE_CODE"
+''',
+            'xcrun': '''
+if [ "$*" != "--sdk iphonesimulator --show-sdk-version" ]; then exit 89; fi
+echo "D31 SDK fixture exit $SDK_CODE"
+exit "$SDK_CODE"
+''',
+            'dart': '''
+if [ "$1" = format ]; then
+  echo "D31 format fixture exit $FORMAT_CODE"
+  exit "$FORMAT_CODE"
+fi
+exit 0
+''',
+        }
+        for name in ('flutter', 'dart', 'java', 'uname', 'xcodebuild', 'xcrun',
+                     'python3', 'gradlew'):
+            path = (self.root / 'android/gradlew' if name == 'gradlew'
+                    else self.bin / name)
+            if path.is_symlink():
+                original = 'exec "' + str(path.resolve()) + '" "$@"\n'
+                path.unlink()
+            else:
+                original = path.read_text().split('\n', 1)[1]
+            marker = 'printf \'%s\\n\' "' + name + ' $*" >> "$CALLS"\n'
+            if name == 'python3':
+                # Python -c contains newlines; record only inline inspector calls.
+                marker = 'if [ "$1" = - ]; then ' + marker + 'fi\n'
+            self.executable(path, marker + replacements.get(name, original))
+
+    def assert_row(self, rows, label, status, code):
+        self.assertEqual([r for r in rows.splitlines()
+                          if r.startswith(label + '\t')],
+                         [f'{label}\t{status}\t{code}'], rows)
+
+    def exercise_gate(self, case, earlier_code=0):
+        self.out = self.root.parent / (case + '-' + str(earlier_code))
+        if self.calls.exists():
+            self.calls.unlink()
+        bundle = self.root / 'build/ios/iphonesimulator/Runner.app'
+        before = {p.relative_to(bundle): p.read_bytes()
+                  for p in bundle.rglob('*') if p.is_file()}
+        result, rows = self.run_fixture(
+            GATE_HOST='Linux' if case == 'linux' else 'Darwin',
+            XCODE_CODE='67' if case == 'xcode' else '0',
+            SDK_CODE='71' if case == 'sdk' else '0',
+            FORMAT_CODE=str(earlier_code))
+        expected_code = {'linux': 127, 'missing': 127, 'xcode': 67,
+                         'sdk': 71, 'success': 0}[case]
+        self.assert_stability(result, rows, 'PASS', earlier_code or expected_code)
+        for label in ('source-inventory', 'source-stability', 'flutter-version',
+                      'dart-version', 'host', 'java-version', 'dependencies',
+                      'generation', 'analyze', 'tests', 'android-config',
+                      'gradle-version', 'android-build', 'android-inspection'):
+            self.assert_row(rows, label, 'PASS', 0)
+        self.assert_row(rows, 'format', 'FAIL' if earlier_code else 'PASS', earlier_code)
+        self.assertEqual((self.out / 'format.command').read_text().strip(),
+                         'dart format --output=none --set-exit-if-changed lib test')
+        self.assertEqual((self.out / 'format.log').read_text(),
+                         f'D31 format fixture exit {earlier_code}\n')
+        expected_calls = [
+            'flutter --version', 'dart --version', 'uname -sm', 'java -version',
+            'flutter pub get --enforce-lockfile', 'dart run build_runner build',
+            'dart format --output=none --set-exit-if-changed lib test',
+            'flutter analyze --no-pub', 'flutter test --no-pub',
+            'flutter build apk --debug --config-only --no-pub',
+            'gradlew --version', 'gradlew assembleDebug processReleaseMainManifest',
+            'uname -s',
+        ]
+        suppressed = ['ios-artifacts']
+        for label, command, diagnostic, reached, code in (
+            ('xcode-version', 'xcodebuild -version', 'Xcode',
+             case in ('xcode', 'sdk', 'success'), 67 if case == 'xcode' else 0),
+            ('simulator-sdk', 'xcrun --sdk iphonesimulator --show-sdk-version', 'SDK',
+             case in ('sdk', 'success'), 71 if case == 'sdk' else 0),
+        ):
+            if reached:
+                expected_calls.append(command)
+                self.assert_row(rows, label, 'FAIL' if code else 'PASS', code)
+                self.assertEqual((self.out / (label + '.command')).read_text().strip(),
+                                 command)
+                self.assertEqual((self.out / (label + '.log')).read_text(),
+                                 f'D31 {diagnostic} fixture exit {code}\n')
+            else:
+                suppressed.append(label)
+        if case == 'success':
+            suppressed.append('ios-toolchain')
+            for label in ('ios-build', 'ios-inspection'):
+                self.assert_row(rows, label, 'PASS', 0)
+                for suffix in ('.command', '.log'):
+                    self.assertTrue((self.out / (label + suffix)).is_file())
+            expected_calls.append('flutter build ios --simulator --debug --no-codesign --no-pub')
+        else:
+            self.assert_row(rows, 'ios-toolchain', 'BLOCKED', 127)
+            suppressed.extend(('ios-build', 'ios-inspection'))
+        for label in suppressed:
+            self.assertFalse(any(r.startswith(label + '\t') for r in rows.splitlines()), rows)
+            for suffix in ('.command', '.log'):
+                self.assertFalse((self.out / (label + suffix)).exists())
+        calls = self.calls.read_text().splitlines()
+        self.assertEqual([c for c in calls if not c.startswith('python3 ')], expected_calls)
+        # Both inline inspectors use this invocation; only Android runs when blocked.
+        self.assertEqual(calls.count('python3 - ' + str(self.root)),
+                         2 if case == 'success' else 1)
+        self.assertEqual((self.out / 'host.command').read_text().strip(), 'uname -sm')
+        self.assertEqual((self.out / 'host.log').read_text(), 'D31 host fixture\n')
+        self.assertEqual({p.relative_to(bundle): p.read_bytes()
+                          for p in bundle.rglob('*') if p.is_file()}, before)
+
+    def repeat_gate(self, case):
+        for earlier_code in (0, 23):
+            with self.subTest(format_code=earlier_code):
+                self.exercise_gate(case, earlier_code)
+
+    def test_non_darwin_suppresses_ios(self):
+        self.repeat_gate('linux')
+
+    def test_missing_xcode_suppresses_ios(self):
+        (self.bin / 'xcodebuild').unlink()
+        self.repeat_gate('missing')
+
+    def test_xcode_version_failure_suppresses_ios(self):
+        self.repeat_gate('xcode')
+
+    def test_simulator_sdk_failure_suppresses_ios(self):
+        self.repeat_gate('sdk')
+
+    def test_successful_darwin_control(self):
+        self.exercise_gate('success')
+
+
 class ArtifactInspection(RunnerFixture, unittest.TestCase):
     """Exercise actual inline inspectors with fictional bytes and no SDKs."""
 
