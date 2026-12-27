@@ -63,7 +63,13 @@ run() {
   printf '\n' >> "$out/$label.command"
   "$@" > "$out/$label.log" 2>&1
   code=$?
-  if [ "$code" -eq 0 ]; then record "$label" PASS 0; else record "$label" FAIL "$code"; fi
+  if [ "$code" -eq 0 ]; then
+    record "$label" PASS 0
+  elif [ "$label" = android-artifact-preparation ] && [ "$code" -eq 127 ]; then
+    record "$label" BLOCKED 127
+  else
+    record "$label" FAIL "$code"
+  fi
   return "$code"
 }
 blocked() { record "$1" BLOCKED 127; }
@@ -206,13 +212,103 @@ if [ "$ready" -eq 0 ]; then
 else
   blocked source-checks
 fi
+# Exclusive, non-adversarial workspace required. Validate both fixed leaves
+# before unlinking either; this is deliberately not a recursive clean.
+prepare_android_artifacts() {
+  if ! command -v python3 >/dev/null 2>&1 || ! command -v git >/dev/null 2>&1; then
+    printf 'Android preparation prerequisite unavailable.\n'
+    return 127
+  fi
+  python3 - "$root" "$out" android-artifact-preparation <<'PY_PREPARE'
+import os, pathlib, stat, subprocess, sys
+root, out = map(pathlib.Path, sys.argv[1:3])
+names = (
+    'build/app/outputs/apk/debug/app-debug.apk',
+    'build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml',
+)
+paths = [root / name for name in names]
+def unavailable():
+    print('Android preparation prerequisite unavailable.')
+    sys.exit(127)
+def git(*args):
+    try:
+        return subprocess.check_output(['git', '-C', str(root), *args],
+                                       stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.CalledProcessError):
+        unavailable()
+def overlap(a, b):
+    return a == b or a in b.parents or b in a.parents
+tracked = [root / os.fsdecode(p) for p in git('ls-files', '-z').split(b'\0') if p]
+top = pathlib.Path(os.fsdecode(git('rev-parse', '--show-toplevel')).strip())
+git_dirs = [pathlib.Path(os.fsdecode(git('rev-parse', '--path-format=absolute', flag)).strip())
+            for flag in ('--git-dir', '--git-common-dir')]
+try:
+    if root.resolve(strict=True) != root or top != root:
+        raise ValueError('repository root changed')
+    for path in paths:
+        if (overlap(path, out) or any(overlap(path, p) for p in tracked)
+                or any(overlap(path, p.resolve()) for p in git_dirs)):
+            raise ValueError('tracked, Git metadata or evidence overlap')
+        for component in reversed((path, *path.parents)):
+            try:
+                mode = component.lstat().st_mode
+            except FileNotFoundError:
+                continue
+            if stat.S_ISLNK(mode):
+                raise ValueError('symlink component')
+            if component == path:
+                if not stat.S_ISREG(mode):
+                    raise ValueError('non-regular leaf')
+            elif not stat.S_ISDIR(mode):
+                raise ValueError('non-directory ancestor')
+        try:
+            ignored = subprocess.run(['git', '-C', str(root), 'check-ignore',
+                                      '--no-index', '-q', '--', str(path)],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            unavailable()
+        if ignored.returncode not in (0, 1):
+            unavailable()
+        if ignored.returncode != 0:
+            raise ValueError('not ignored build output')
+except (OSError, ValueError):
+    print('Android preparation unsafe-path rejection; neither leaf removed.')
+    sys.exit(1)
+for name, path in zip(names, paths):
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        pass
+    except OSError:
+        print('Android preparation removal failure:', name)
+        sys.exit(1)
+    print('Removal completed or already absent:', name)
+# lstat distinguishes dangling links from absence and exposes verification I/O
+# errors. Partial removal is not rolled back and must never admit a build.
+for name, path in zip(names, paths):
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        print(name, 'ABSENT')
+    except OSError:
+        print('Android preparation inability to verify absence:', name)
+        sys.exit(1)
+    else:
+        print('Android preparation inability to verify absence:', name)
+        sys.exit(1)
+PY_PREPARE
+}
 # Configure Flutter's ignored wrapper/local properties; Gradle then honors this
 # invocation's JAVA_HOME even on hosts where Flutter selects another Java.
 if [ "$ready" -eq 0 ] && run android-config flutter build apk --debug --config-only --no-pub; then
   cd android || exit 1
   run gradle-version ./gradlew --version
-  run android-build ./gradlew assembleDebug processReleaseMainManifest
+  run android-artifact-preparation prepare_android_artifacts
   android_code=$?
+  if [ "$android_code" -eq 0 ]; then
+    run android-build ./gradlew assembleDebug processReleaseMainManifest
+    android_code=$?
+  fi
   cd "$root" || exit 1
   if [ "$android_code" -ne 0 ]; then record android-artifacts BLOCKED "$android_code"; else
     run android-inspection python3 - "$root" <<'PY'
