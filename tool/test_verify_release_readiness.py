@@ -214,6 +214,180 @@ exit 0
         self.assertEqual(entries[0].split('\t')[1], status, rows)
 
 
+class SourceCheckContinuation(RunnerFixture, unittest.TestCase):
+    """Twelve isolated D34 executions; inherited build-entry guards stay intact."""
+
+    def setUp(self):
+        super().setUp()
+        self.calls = self.root / 'build/d34-calls'
+        self.env.update(CALLS=str(self.calls), ANALYZE_CODE='0', TEST_CODE='0',
+                        VERSION_CODE='0')
+        injections = {
+            'dart': """
+if [ "$*" = "format --output=none --set-exit-if-changed lib test" ]; then
+  echo "D34 format exit $FORMAT_CODE"
+  exit "$FORMAT_CODE"
+fi
+""",
+            'flutter': """
+if [ "$*" = "--version" ]; then
+  echo "D34 flutter-version exit $VERSION_CODE"
+  exit "$VERSION_CODE"
+fi
+if [ "$*" = "analyze --no-pub" ]; then
+  echo "D34 analyze exit $ANALYZE_CODE"
+  exit "$ANALYZE_CODE"
+fi
+if [ "$*" = "test --no-pub" ]; then
+  echo "D34 tests exit $TEST_CODE"
+  exit "$TEST_CODE"
+fi
+""",
+        }
+        for name in ('flutter', 'dart', 'java', 'uname', 'xcodebuild', 'xcrun',
+                     'python3', 'gradlew'):
+            path = (self.root / 'android/gradlew' if name == 'gradlew'
+                    else self.bin / name)
+            if path.is_symlink():
+                original = 'exec "' + str(path.resolve()) + '" "$@"\n'
+                path.unlink()
+            else:
+                original = path.read_text().split('\n', 1)[1]
+            marker = 'printf \'%s\\n\' "' + name + ' $*" >> "$CALLS"\n'
+            if name == 'python3':
+                marker = 'if [ "$1" = - ]; then ' + marker + 'fi\n'
+            elif name != 'uname':
+                marker += 'echo "D34 command: ' + name + ' $*"\n'
+            self.executable(path, marker + injections.get(name, '') + original)
+
+    def exercise_source_checks(self, format_code=0, analyze=0, tests=0, version=0):
+        result, rows = self.run_fixture(FORMAT_CODE=str(format_code),
+                                        ANALYZE_CODE=str(analyze),
+                                        TEST_CODE=str(tests), VERSION_CODE=str(version))
+        commands = [
+            ('flutter-version', 'flutter --version'),
+            ('dart-version', 'dart --version'),
+            ('host', 'uname -sm'),
+            ('java-version', 'java -version'),
+            ('dependencies', 'flutter pub get --enforce-lockfile'),
+            ('generation', 'dart run build_runner build'),
+            ('format', 'dart format --output=none --set-exit-if-changed lib test'),
+            ('analyze', 'flutter analyze --no-pub'),
+            ('tests', 'flutter test --no-pub'),
+            ('android-config', 'flutter build apk --debug --config-only --no-pub'),
+            ('gradle-version', './gradlew --version'),
+            ('android-artifact-preparation', 'prepare_android_artifacts'),
+            ('android-build', './gradlew assembleDebug processReleaseMainManifest'),
+            ('android-inspection', 'python3 - ' + str(self.root)),
+            ('xcode-version', 'xcodebuild -version'),
+            ('simulator-sdk', 'xcrun --sdk iphonesimulator --show-sdk-version'),
+            ('ios-artifact-preparation', 'prepare_ios_artifacts'),
+            ('ios-build', 'flutter build ios --simulator --debug --no-codesign --no-pub'),
+            ('ios-inspection', 'python3 - ' + str(self.root)),
+        ]
+        codes = {'flutter-version': version, 'format': format_code,
+                 'analyze': analyze, 'tests': tests}
+        expected_rows = ['check\tstatus\texit_code', 'source-inventory\tPASS\t0']
+        for label, command in commands:
+            code = codes.get(label, 0)
+            expected_rows.append(f'{label}\t{"FAIL" if code else "PASS"}\t{code}')
+            # The complete command text, including the runner's trailing space.
+            self.assertEqual((self.out / (label + '.command')).read_text(),
+                             command + ' \n')
+            log = (self.out / (label + '.log')).read_text()
+            if label in codes:
+                self.assertEqual(log, f'D34 command: {command}\n'
+                                 f'D34 {label} exit {code}\n')
+            elif label == 'host':
+                self.assertEqual(log, 'Darwin\n')
+            elif 'preparation' not in label and 'inspection' not in label:
+                diagnostic = 'D34 command: ' + command.removeprefix('./') + '\n'
+                self.assertEqual(log, diagnostic + (
+                    'iOS fixture bundle absent at build entry\n'
+                    if label == 'ios-build' else ''))
+        expected_rows.append('source-stability\tPASS\t0')
+        self.assertEqual(rows.splitlines(), expected_rows)
+        self.assertEqual(result.returncode,
+                         next((c for c in (version, format_code, analyze, tests) if c), 0),
+                         result.stdout + result.stderr)
+        self.assertEqual({p.stem for p in self.out.glob('*.command')},
+                         {label for label, _ in commands})
+        expected_calls = [
+            f'python3 - {self.root} {self.out}',
+            f'python3 - {self.root} {self.out} {self.out}/source-initial.json',
+        ]
+        for label, command in commands:
+            if label == 'xcode-version':
+                expected_calls.append('uname -s')
+            if 'preparation' in label:
+                expected_calls.append(f'python3 - {self.root} {self.out} {label}')
+            else:
+                expected_calls.append(command.removeprefix('./'))
+        expected_calls.extend([
+            f'python3 - {self.root} {self.out} {self.out}/source-final.json',
+            f'python3 - {self.out}/source-initial.json {self.out}/source-final.json',
+        ])
+        self.assertEqual(self.calls.read_text().splitlines(), expected_calls)
+        for path in (APK, MANIFEST):
+            self.assertIn(path + ' ABSENT\n',
+                          (self.out / 'android-artifact-preparation.log').read_text())
+        self.assertIn(BUNDLE + ' ABSENT\n',
+                      (self.out / 'ios-artifact-preparation.log').read_text())
+        # Real inline inspectors must hash the newly written fictional bytes.
+        android_log = (self.out / 'android-inspection.log').read_text()
+        for path, key in ((APK, 'APK_HEX'), (MANIFEST, 'MANIFEST_HEX')):
+            contents = bytes.fromhex(self.env[key])
+            self.assertEqual((self.root / path).read_bytes(), contents)
+            self.assertIn(path + ' sha256=' + hashlib.sha256(contents).hexdigest(),
+                          android_log)
+        ios_log = (self.out / 'ios-inspection.log').read_text()
+        for name, contents in json.loads(self.env['IOS_FILES']).items():
+            data = bytes.fromhex(contents)
+            self.assertEqual((self.root / BUNDLE / name).read_bytes(), data)
+            self.assertIn(hashlib.sha256(data).hexdigest() + '  ' + name, ios_log)
+        self.assertIn('DECLARATION PrivacyInfo.xcprivacy {}', ios_log)
+        self.assertEqual((self.out / 'source-initial.json').read_bytes(),
+                         (self.out / 'source-final.json').read_bytes())
+        self.assertEqual((self.out / 'source-stability.log').read_text(),
+                         'HEAD changed: False\nSource identities changed: 0\n')
+
+    def test_success_control(self):
+        self.exercise_source_checks()
+
+    def test_format_failure(self):
+        self.exercise_source_checks(format_code=23)
+
+    def test_analyze_failure(self):
+        self.exercise_source_checks(analyze=29)
+
+    def test_tests_failure(self):
+        self.exercise_source_checks(tests=37)
+
+    def test_format_127_is_fail(self):
+        self.exercise_source_checks(format_code=127)
+
+    def test_analyze_127_is_fail(self):
+        self.exercise_source_checks(analyze=127)
+
+    def test_tests_127_is_fail(self):
+        self.exercise_source_checks(tests=127)
+
+    def test_analysis_and_tests_fail(self):
+        self.exercise_source_checks(analyze=29, tests=37)
+
+    def test_all_source_checks_fail(self):
+        self.exercise_source_checks(format_code=23, analyze=29, tests=37)
+
+    def test_version_failure_precedes_format(self):
+        self.exercise_source_checks(version=61, format_code=23)
+
+    def test_version_failure_precedes_analyze(self):
+        self.exercise_source_checks(version=61, analyze=29)
+
+    def test_version_failure_precedes_tests(self):
+        self.exercise_source_checks(version=61, tests=37)
+
+
 class SourceStability(RunnerFixture, unittest.TestCase):
     def test_clean_unchanged(self):
         self.assertEqual(self.git('status', '--porcelain').stdout, b'')
