@@ -1,9 +1,12 @@
 """Failure-path checks in isolated temporary repos; no SDK/build execution."""
+from contextlib import contextmanager
 import hashlib
+import json
 import os
 import plistlib
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import tempfile
 import unittest
@@ -11,6 +14,7 @@ import unittest
 RUNNER = Path(__file__).with_name('verify_release_readiness.sh').resolve()
 APK = 'build/app/outputs/apk/debug/app-debug.apk'
 MANIFEST = 'build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml'
+BUNDLE = 'build/ios/iphonesimulator/Runner.app'
 
 
 
@@ -129,6 +133,22 @@ exec "$REAL_GIT" "$@"
 if [ "$1" = analyze ]; then
   python3 -c "$MUTATION" || exit $?
 fi
+if [ "$1" = build ] && [ "$2" = ios ]; then
+  if [ "$*" != "build ios --simulator --debug --no-codesign --no-pub" ]; then exit 89; fi
+  python3 -c '
+import json, os
+from pathlib import Path
+bundle = Path(os.environ["IOS_BUNDLE"])
+assert not os.path.lexists(bundle), "old iOS bundle at build entry"
+print("iOS fixture bundle absent at build entry")
+if os.environ.get("IOS_MODE") != "noop":
+    for name, contents in json.loads(os.environ["IOS_FILES"]).items():
+        path = bundle / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(bytes.fromhex(contents))
+' || exit $?
+  exit "${IOS_BUILD_CODE:-0}"
+fi
 exit 0
 ''')
         self.executable(self.bin / 'dart', '''
@@ -139,7 +159,8 @@ exit 0
             self.executable(self.bin / name, 'exit 0')
         self.executable(self.bin / 'uname', 'echo Darwin')
         # Pre-existing sentinels must be removed before the exact Android build
-        # stub regenerates fictional bytes. iOS remains an inspection fixture.
+        # stub regenerates fictional bytes. The iOS stub likewise writes only
+        # after confirming the entire old bundle is absent at build entry.
         manifest = self.root / 'build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml'
         manifest.parent.mkdir(parents=True)
         manifest.write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/></manifest>')
@@ -162,7 +183,10 @@ exit 0
                         MUTATION='pass', FORMAT_CODE='0',
                         APK_PATH=APK, MANIFEST_PATH=MANIFEST,
                         APK_HEX=apk.read_bytes().hex(),
-                        MANIFEST_HEX=manifest.read_bytes().hex())
+                        MANIFEST_HEX=manifest.read_bytes().hex(),
+                        IOS_BUNDLE=str(bundle), IOS_MODE='write',
+                        IOS_FILES=json.dumps({p.name: p.read_bytes().hex()
+                                              for p in bundle.iterdir()}))
         self.env.pop('JAVA_HOME', None)
 
     @staticmethod
@@ -424,7 +448,8 @@ fi
                                  f'D30 {diagnostic} fixture exit {code}\n')
                 suppressed = ['format', 'analyze', 'tests', 'android-config',
                               'gradle-version', 'android-artifact-preparation',
-                              'android-build', 'android-inspection', 'ios-build', 'ios-inspection']
+                              'android-build', 'android-inspection', 'ios-artifact-preparation',
+                              'ios-build', 'ios-inspection']
                 expected_calls = ['flutter --version', 'dart --version', 'uname -sm',
                                   'java -version', 'flutter pub get --enforce-lockfile',
                                   'uname -s', 'xcodebuild -version',
@@ -570,14 +595,14 @@ exit 0
                 suppressed.append(label)
         if case == 'success':
             suppressed.append('ios-toolchain')
-            for label in ('ios-build', 'ios-inspection'):
+            for label in ('ios-artifact-preparation', 'ios-build', 'ios-inspection'):
                 self.assert_row(rows, label, 'PASS', 0)
                 for suffix in ('.command', '.log'):
                     self.assertTrue((self.out / (label + suffix)).is_file())
             expected_calls.append('flutter build ios --simulator --debug --no-codesign --no-pub')
         else:
             self.assert_row(rows, 'ios-toolchain', 'BLOCKED', 127)
-            suppressed.extend(('ios-build', 'ios-inspection'))
+            suppressed.extend(('ios-artifact-preparation', 'ios-build', 'ios-inspection'))
         for label in suppressed:
             self.assertFalse(any(r.startswith(label + '\t') for r in rows.splitlines()), rows)
             for suffix in ('.command', '.log'):
@@ -636,6 +661,8 @@ class ArtifactInspection(RunnerFixture, unittest.TestCase):
         # (or absence) during the build, after preparation removes the sentinels.
         for key, path in (('APK_HEX', self.apk), ('MANIFEST_HEX', self.manifest)):
             env.setdefault(key, path.read_bytes().hex() if path.exists() else 'absent')
+        env.setdefault('IOS_FILES', json.dumps({str(p.relative_to(self.bundle)): p.read_bytes().hex()
+                                                for p in self.bundle.rglob('*') if p.is_file()}))
         result, rows = self.run_fixture(**env)
         self.assert_stability(result, rows, 'PASS', expected_code)
         return rows
@@ -782,11 +809,7 @@ else:
         self.assert_row(rows, 'ios-inspection', 'PASS', 0)
 
     def test_failed_ios_build_does_not_inspect_existing_artifacts(self):
-        self.executable(self.bin / 'flutter', '''
-if [ "$1" = build ] && [ "$2" = ios ]; then exit 43; fi
-exit 0
-''')
-        rows = self.inspect(43)
+        rows = self.inspect(43, IOS_BUILD_CODE='43')
         self.assert_row(rows, 'ios-build', 'FAIL', 43)
         self.assert_row(rows, 'ios-artifacts', 'BLOCKED', 127)
         self.assertNotIn('ios-inspection\t', rows)
@@ -844,7 +867,9 @@ fi
             self.executable(path, marker + original)
         git_stub = self.bin / 'git'
         self.executable(git_stub, '''
-if [ "$PREP_FAULT" = prerequisite ] && [ "$3" = check-ignore ]; then exit 127; fi
+if [ "$PREP_FAULT" = prerequisite ] && [ "$3" = check-ignore ]; then
+  case "$7" in */build/app/*) exit 127 ;; esac
+fi
 ''' + git_stub.read_text().split('\n', 1)[1])
         # Inject only inside preparation, after normal source captures; the
         # real inline code still performs validation, deletion and verification.
@@ -873,6 +898,8 @@ if args and args[0] == '-':
                     return original_lstat(pathlib.Path(args[1]) / 'build/unrelated')
             return original_lstat(path, *a, **kw)
         pathlib.Path.unlink, pathlib.Path.lstat = unlink, lstat
+    elif len(args) == 4 and args[3] == 'ios-artifact-preparation':
+        label = 'ios-artifact-preparation'
     elif len(args) == 2:
         label = 'android-inspection' if 'merged_manifest' in source else 'ios-inspection'
     if label:
@@ -922,13 +949,15 @@ else:
         else:
             expected.append(('android-artifacts', 'BLOCKED', 127))
         expected.extend((label, 'PASS', 0) for label in (
-            'xcode-version', 'simulator-sdk', 'ios-build', 'ios-inspection', 'source-stability'))
-        markers.extend(('ios-build', 'ios-inspection'))
+            'xcode-version', 'simulator-sdk', 'ios-artifact-preparation',
+            'ios-build', 'ios-inspection', 'source-stability'))
+        markers.extend(('ios-artifact-preparation', 'ios-build', 'ios-inspection'))
         self.assertEqual(rows.splitlines(), ['check\tstatus\texit_code'] +
                          ['\t'.join(map(str, row)) for row in expected])
         self.assertEqual(self.calls.read_text().splitlines(), markers)
         for label in ('android-config', 'gradle-version', 'android-artifact-preparation',
-                      'android-build', 'android-inspection', 'ios-build', 'ios-inspection'):
+                      'android-build', 'android-inspection', 'ios-artifact-preparation',
+                      'ios-build', 'ios-inspection'):
             for suffix in ('.command', '.log'):
                 self.assertEqual((self.out / (label + suffix)).is_file(), label in markers)
         if not config:
@@ -1194,6 +1223,429 @@ else:
         self.assertEqual(self.calls.read_bytes(), calls)
         self.assertEqual({p.name: p.read_bytes() for p in first.iterdir() if p.is_file()}, evidence)
         self.assertEqual({p.name: p.read_bytes() for p in self.out.iterdir() if p.is_file()}, second)
+
+
+class IosRegeneration(RunnerFixture, unittest.TestCase):
+    """D33 controls use fictional bundles and closed build stubs only."""
+
+    def setUp(self):
+        super().setUp()
+        self.bundle = self.root / BUNDLE
+        self.calls = self.root / 'build/d33-calls'
+        self.serial = 0
+        self.env.update(CALLS=str(self.calls), IOS_FAULT='')
+        sibling = self.bundle.parent / 'Other.app/sentinel'
+        sibling.parent.mkdir()
+        sibling.write_bytes(b'unrelated sibling bundle')
+        evidence = self.root / 'build/earlier-evidence/sentinel'
+        evidence.parent.mkdir()
+        evidence.write_bytes(b'previous evidence')
+        self.protected = {p: p.read_bytes() for p in
+                          (self.root / APK, self.root / MANIFEST, sibling, evidence)}
+        # A nested stale declaration must never supply missing new privacy data.
+        stale = self.bundle / 'Old.framework/deep/PrivacyInfo.xcprivacy'
+        stale.parent.mkdir(parents=True)
+        stale.write_bytes(plistlib.dumps({'fixture': 'old nested declaration'}))
+        (stale.parent / 'old.bin').write_bytes(b'old nested bytes')
+        for name, label in (('flutter', 'ios-build'), ('xcodebuild', 'xcode-version'),
+                            ('xcrun', 'simulator-sdk')):
+            path = self.bin / name
+            original = path.read_text().split('\n', 1)[1]
+            marker = 'echo ' + label + ' >> "$CALLS"\n'
+            if name == 'flutter':
+                marker = ('if [ "$*" = "build ios --simulator --debug --no-codesign --no-pub" ]; '
+                          'then ' + marker + 'fi\n')
+            self.executable(path, marker + original)
+        shim = self.bin / 'ios_preparation_io.py'
+        shim.write_text(r'''import os, pathlib, sys
+args = sys.argv[1:]
+if args and args[0] == '-':
+    source = sys.stdin.read()
+    label = None
+    if len(args) == 4 and args[3] == 'ios-artifact-preparation':
+        label = 'ios-artifact-preparation'
+        mode = os.environ.get('IOS_FAULT')
+        bundle = pathlib.Path(args[1]) / 'build/ios/iphonesimulator/Runner.app'
+        original_unlink, original_rmdir = pathlib.Path.unlink, pathlib.Path.rmdir
+        original_lstat, original_scan = pathlib.Path.lstat, os.scandir
+        removed, directories = [], []
+        def unlink(path, *a, **kw):
+            if mode == 'unlink-first' or (mode == 'unlink-second' and removed):
+                raise PermissionError('D33 injected unlink failure')
+            result = original_unlink(path, *a, **kw)
+            removed.append(path)
+            return result
+        def rmdir(path, *a, **kw):
+            if mode == 'rmdir-first' or (mode == 'rmdir-root' and path == bundle):
+                raise PermissionError('D33 injected rmdir failure')
+            result = original_rmdir(path, *a, **kw)
+            directories.append(path)
+            return result
+        def lstat(path, *a, **kw):
+            if mode == 'traversal-stat' and path.name == 'old.bin':
+                raise PermissionError('D33 injected tree stat failure')
+            if path == bundle and bundle in directories:
+                if mode == 'verify-error':
+                    raise PermissionError('D33 injected absence verification failure')
+                if mode == 'verify-present':
+                    return original_lstat(bundle.parent)
+            return original_lstat(path, *a, **kw)
+        class ReadFailure:
+            def __enter__(self):
+                self.scan = original_scan(bundle)
+                def entries():
+                    yield next(self.scan)
+                    raise PermissionError('D33 injected enumeration read failure')
+                return entries()
+            def __exit__(self, *unused):
+                self.scan.close()
+        def scandir(path):
+            if mode == 'traversal-open' and pathlib.Path(path).name == 'deep':
+                raise PermissionError('D33 injected traversal failure')
+            if mode == 'traversal-read' and pathlib.Path(path) == bundle:
+                return ReadFailure()
+            return original_scan(path)
+        pathlib.Path.unlink, pathlib.Path.rmdir = unlink, rmdir
+        pathlib.Path.lstat, os.scandir = lstat, scandir
+        if mode == 'prerequisite':
+            import subprocess
+            original_run = subprocess.run
+            def run(command, *a, **kw):
+                if 'check-ignore' in command:
+                    raise FileNotFoundError('D33 injected unavailable Git')
+                return original_run(command, *a, **kw)
+            subprocess.run = run
+    elif len(args) == 2:
+        label = 'android-inspection' if 'merged_manifest' in source else 'ios-inspection'
+    if label:
+        with open(os.environ['CALLS'], 'a') as stream:
+            stream.write(label + '\n')
+    sys.argv = args
+    exec(compile(source, '<stdin>', 'exec'), {'__name__': '__main__'})
+else:
+    os.execv(sys.executable, [sys.executable] + args)
+''')
+        (self.bin / 'python3').unlink()
+        self.executable(self.bin / 'python3', 'exec "$REAL_PYTHON" "$IOS_SHIM" "$@"')
+        self.env.update(REAL_PYTHON=shutil.which('python3'), IOS_SHIM=str(shim))
+
+    @contextmanager
+    def fresh(self):
+        fixture = IosRegeneration(methodName=self._testMethodName)
+        fixture.setUp()
+        try:
+            yield fixture
+        finally:
+            fixture.doCleanups()
+
+    def snapshot(self, root):
+        # lstat and scandir only: never read a FIFO or follow a fixture link.
+        entries, pending = {}, [root]
+        while pending:
+            path = pending.pop()
+            if path == self.out and root != self.out:
+                continue
+            try:
+                mode = path.lstat().st_mode
+            except (FileNotFoundError, NotADirectoryError):
+                entries[str(path)] = ('absent',)
+                continue
+            if stat.S_ISLNK(mode):
+                value = ('link', os.readlink(path))
+            elif stat.S_ISREG(mode):
+                value = ('file', path.read_bytes())
+            elif stat.S_ISDIR(mode):
+                value = ('directory',)
+                with os.scandir(path) as children:
+                    pending.extend(Path(entry.path) for entry in children)
+            else:
+                value = ('special', mode)
+            entries[str(path)] = value
+        return entries
+
+    def exercise(self, preparation=0, inspection=0, build=0, earlier=0,
+                 android=0, output=None, **env):
+        self.serial += 1
+        self.out = output or self.root.parent / ('ios-regeneration-' + str(self.serial))
+        if self.calls.exists():
+            self.calls.unlink()
+        result, rows = self.run_fixture(FORMAT_CODE=str(earlier),
+                                        IOS_BUILD_CODE=str(build),
+                                        ANDROID_BUILD_CODE=str(android), **env)
+        self.assert_stability(result, rows, 'PASS',
+                              earlier or android or preparation or build or inspection)
+        expected = [('source-inventory', 'PASS', 0)]
+        for label in ('flutter-version', 'dart-version', 'host', 'java-version',
+                      'dependencies', 'generation', 'format', 'analyze', 'tests',
+                      'android-config', 'gradle-version', 'android-artifact-preparation',
+                      'android-build'):
+            value = earlier if label == 'format' else android if label == 'android-build' else 0
+            expected.append((label, 'FAIL' if value else 'PASS', value))
+        expected.append(('android-artifacts', 'BLOCKED', android) if android
+                        else ('android-inspection', 'PASS', 0))
+        expected.extend([('xcode-version', 'PASS', 0), ('simulator-sdk', 'PASS', 0),
+                         ('ios-artifact-preparation',
+                          'BLOCKED' if preparation == 127 else 'FAIL' if preparation else 'PASS',
+                          preparation)])
+        markers = ([] if android else ['android-inspection']) + [
+            'xcode-version', 'simulator-sdk', 'ios-artifact-preparation']
+        if not preparation:
+            expected.append(('ios-build', 'FAIL' if build else 'PASS', build))
+            markers.append('ios-build')
+            if not build:
+                expected.append(('ios-inspection', 'FAIL' if inspection else 'PASS', inspection))
+                markers.append('ios-inspection')
+        if preparation or build:
+            expected.append(('ios-artifacts', 'BLOCKED', preparation or 127))
+        expected.append(('source-stability', 'PASS', 0))
+        self.assertEqual(rows.splitlines(), ['check\tstatus\texit_code'] +
+                         ['\t'.join(map(str, row)) for row in expected])
+        self.assertEqual(self.calls.read_text().splitlines(), markers)
+        for label in ('android-inspection', 'xcode-version', 'simulator-sdk',
+                      'ios-artifact-preparation', 'ios-build', 'ios-inspection'):
+            for suffix in ('.command', '.log'):
+                self.assertEqual((self.out / (label + suffix)).is_file(), label in markers)
+        self.assertEqual((self.out / 'ios-artifact-preparation.command').read_text().strip(),
+                         'prepare_ios_artifacts')
+        log = (self.out / 'ios-artifact-preparation.log').read_text()
+        self.assertTrue(log.startswith('Target: ' + BUNDLE + '\n'), log)
+        if not preparation:
+            self.assertEqual(log, 'Target: ' + BUNDLE + '\n' + BUNDLE + ' ABSENT\n')
+            self.assertEqual((self.out / 'ios-build.command').read_text().strip(),
+                             'flutter build ios --simulator --debug --no-codesign --no-pub')
+            self.assertIn('iOS fixture bundle absent at build entry',
+                          (self.out / 'ios-build.log').read_text())
+        for path, contents in self.protected.items():
+            self.assertEqual(path.read_bytes(), contents)
+        return rows
+
+    def assert_rejected(self, diagnostic='unsafe-path rejection', **env):
+        before = self.snapshot(self.bundle)
+        self.exercise(preparation=1, **env)
+        self.assertEqual(self.snapshot(self.bundle), before)
+        self.assertIn('iOS preparation ' + diagnostic + '; bundle untouched.',
+                      (self.out / 'ios-artifact-preparation.log').read_text())
+
+    def test_regenerated_outputs_and_identical_bytes(self):
+        for identical in (False, True):
+            with self.subTest(identical=identical), self.fresh() as f:
+                original = {str(p.relative_to(f.bundle)): p.read_bytes().hex()
+                            for p in f.bundle.rglob('*') if p.is_file()}
+                files = original if identical else dict(json.loads(f.env['IOS_FILES']),
+                                                        **{'New.framework/data': b'new bytes'.hex()})
+                f.exercise(IOS_FILES=json.dumps(files))
+                actual = {str(p.relative_to(f.bundle)): p.read_bytes().hex()
+                          for p in f.bundle.rglob('*') if p.is_file()}
+                f.assertEqual(actual, files)
+                lines = [hashlib.sha256(bytes.fromhex(files[name])).hexdigest() +
+                         '  ' + name + '\n' for name in sorted(files)]
+                log = (f.out / 'ios-inspection.log').read_text()
+                for line in lines:
+                    f.assertIn(line, log)
+                f.assertIn('bundle-file-inventory-sha256 ' +
+                           hashlib.sha256(''.join(lines).encode()).hexdigest(), log)
+                f.assertEqual('Old.framework/deep/old.bin' in actual, identical)
+
+    def test_successful_noop_rejects_old_bundle(self):
+        for earlier in (0, 23):
+            with self.subTest(earlier=earlier), self.fresh() as f:
+                f.exercise(inspection=1, earlier=earlier, IOS_MODE='noop')
+                f.assertFalse(os.path.lexists(f.bundle))
+                f.assertIn('FileNotFoundError', (f.out / 'ios-inspection.log').read_text())
+
+    def test_incomplete_regeneration(self):
+        for missing in ('Info.plist', 'PrivacyInfo.xcprivacy'):
+            with self.subTest(missing=missing), self.fresh() as f:
+                files = json.loads(f.env['IOS_FILES'])
+                del files[missing]
+                f.exercise(inspection=1, IOS_FILES=json.dumps(files))
+                f.assertFalse(os.path.lexists(f.bundle / missing))
+                f.assertFalse(os.path.lexists(f.bundle / 'Old.framework'))
+                reason = 'FileNotFoundError' if missing == 'Info.plist' else 'no privacy manifests found'
+                f.assertIn(reason, (f.out / 'ios-inspection.log').read_text())
+
+    def test_initially_absent_bundle_and_parents(self):
+        for parents in (False, True):
+            for noop in (False, True):
+                with self.subTest(parents=parents, noop=noop), self.fresh() as f:
+                    shutil.rmtree(f.bundle)
+                    if parents:
+                        # Preserve the sibling sentinel outside the removed parents.
+                        sibling = f.bundle.parent / 'Other.app'
+                        backup = f.root / 'build/sibling-backup'
+                        sibling.rename(backup)
+                        old = sibling / 'sentinel'
+                        f.protected[backup / 'sentinel'] = f.protected.pop(old)
+                        f.bundle.parent.rmdir()
+                        f.bundle.parent.parent.rmdir()
+                    f.exercise(inspection=1 if noop else 0, IOS_MODE='noop' if noop else 'write')
+                    f.assertEqual(os.path.lexists(f.bundle), not noop)
+
+    def test_symlinks_at_ancestor_root_and_nested_entries(self):
+        for position in ('ancestor', 'root', 'directory', 'file'):
+            for dangling in (False, True):
+                with self.subTest(position=position, dangling=dangling), self.fresh() as f:
+                    path = {'ancestor': f.bundle.parent, 'root': f.bundle,
+                            'directory': f.bundle / 'Old.framework',
+                            'file': f.bundle / 'Info.plist'}[position]
+                    backup = f.root.parent / 'link-referent'
+                    path.rename(backup)
+                    saved = f.snapshot(backup)
+                    # A sibling under an ancestor link is checked via its backup.
+                    if position == 'ancestor':
+                        old = path / 'Other.app/sentinel'
+                        f.protected[backup / 'Other.app/sentinel'] = f.protected.pop(old)
+                    path.symlink_to(backup.with_name('dangling') if dangling else backup,
+                                    target_is_directory=backup.is_dir())
+                    try:
+                        f.assert_rejected()
+                        f.assertEqual(f.snapshot(backup), saved)
+                        f.assertEqual(os.readlink(path), str(backup.with_name('dangling') if dangling else backup))
+                    finally:
+                        path.unlink()
+                        backup.rename(path)
+
+    def test_special_files_at_root_and_nested(self):
+        for root in (False, True):
+            with self.subTest(root=root), self.fresh() as f:
+                target = f.bundle if root else f.bundle / 'late-special'
+                if root:
+                    shutil.rmtree(target)
+                os.mkfifo(target)
+                f.assert_rejected()
+                f.assertTrue(stat.S_ISFIFO(target.lstat().st_mode))
+
+    def test_non_directory_root_and_ancestors(self):
+        for position in ('root', 'parent', 'ios'):
+            with self.subTest(position=position), self.fresh() as f:
+                target = {'root': f.bundle, 'parent': f.bundle.parent,
+                          'ios': f.bundle.parent.parent}[position]
+                backup = f.root.parent / 'directory-backup'
+                target.rename(backup)
+                if position != 'root':
+                    old = f.bundle.parent / 'Other.app/sentinel'
+                    relocated = backup / old.relative_to(target)
+                    f.protected[relocated] = f.protected.pop(old)
+                before = f.snapshot(backup)
+                target.write_bytes(b'non-directory sentinel')
+                f.assert_rejected()
+                f.assertEqual(target.read_bytes(), b'non-directory sentinel')
+                f.assertEqual(f.snapshot(backup), before)
+
+    def test_tracked_ancestor_and_descendant(self):
+        for position in ('ancestor', 'descendant'):
+            with self.subTest(position=position), self.fresh() as f:
+                backup = None
+                if position == 'ancestor':
+                    target = f.bundle.parent.parent
+                    backup = f.root.parent / 'tracked-ancestor-backup'
+                    target.rename(backup)
+                    old = f.bundle.parent / 'Other.app/sentinel'
+                    f.protected[backup / old.relative_to(target)] = f.protected.pop(old)
+                    before = f.snapshot(backup)
+                    target.write_bytes(b'tracked ancestor sentinel')
+                else:
+                    target = f.bundle / 'Old.framework/deep/old.bin'
+                f.git('add', '-f', str(target))
+                contents = target.read_bytes()
+                f.assert_rejected()
+                f.assertEqual(target.read_bytes(), contents)
+                if backup:
+                    f.assertEqual(f.snapshot(backup), before)
+
+    def test_unignored_output(self):
+        (self.root / '.gitignore').write_text('build/app/\nbuild/d33-calls\n'
+                                           'build/earlier-evidence/\n'
+                                           'build/ios/iphonesimulator/Other.app/\n')
+        self.assert_rejected()
+
+    def test_relocated_git_metadata(self):
+        metadata = self.bundle / 'nested-git'
+        (self.root / '.git').rename(metadata)
+        (self.root / '.git').write_text('gitdir: ' + str(metadata) + '\n')
+        before = self.snapshot(metadata)
+        self.assert_rejected()
+        self.assertEqual(self.snapshot(metadata), before)
+
+    def test_evidence_overlap(self):
+        for position in ('root', 'descendant', 'ancestor'):
+            with self.subTest(position=position), self.fresh() as f:
+                if position in ('root', 'ancestor'):
+                    shutil.rmtree(f.bundle)
+                if position == 'ancestor':
+                    sibling = f.bundle.parent / 'Other.app'
+                    backup = f.root / 'build/sibling-backup'
+                    sibling.rename(backup)
+                    f.protected[backup / 'sentinel'] = f.protected.pop(sibling / 'sentinel')
+                    f.bundle.parent.rmdir()
+                out = {'root': f.bundle, 'descendant': f.bundle / 'evidence',
+                       'ancestor': f.bundle.parent}[position]
+                f.out = out
+                before = f.snapshot(f.bundle)
+                f.exercise(preparation=1, output=out)
+                # Evidence creation is intentional; all prior bundle bytes remain.
+                after = f.snapshot(f.bundle)
+                for path, value in before.items():
+                    if value != ('absent',):
+                        f.assertEqual(after[path], value)
+                f.assertIn('unsafe-path rejection', (out / 'ios-artifact-preparation.log').read_text())
+
+    def test_traversal_failures_preserve_entire_tree(self):
+        for fault in ('traversal-open', 'traversal-read', 'traversal-stat'):
+            with self.subTest(fault=fault), self.fresh() as f:
+                f.assert_rejected(diagnostic='traversal failure', IOS_FAULT=fault)
+
+    def test_unavailable_prerequisite(self):
+        before = self.snapshot(self.bundle)
+        self.exercise(preparation=127, IOS_FAULT='prerequisite')
+        self.assertEqual(self.snapshot(self.bundle), before)
+        self.assertEqual((self.out / 'ios-artifact-preparation.log').read_text(),
+                         'Target: ' + BUNDLE + '\niOS preparation prerequisite unavailable.\n')
+
+    def test_removal_and_absence_verification_failures(self):
+        for fault in ('unlink-first', 'unlink-second', 'rmdir-first', 'rmdir-root',
+                      'verify-error', 'verify-present'):
+            for earlier in (0, 23):
+                with self.subTest(fault=fault, earlier=earlier), self.fresh() as f:
+                    before = f.snapshot(f.bundle)
+                    f.exercise(preparation=1, earlier=earlier, IOS_FAULT=fault)
+                    after = f.snapshot(f.bundle)
+                    diagnostic = ('inability to verify absence' if fault.startswith('verify')
+                                  else 'removal failure; cleanup is not atomic')
+                    f.assertIn(diagnostic, (f.out / 'ios-artifact-preparation.log').read_text())
+                    if fault == 'unlink-first':
+                        f.assertEqual(after, before)
+                    elif fault == 'unlink-second':
+                        f.assertFalse((f.bundle / 'Info.plist').exists())
+                        for path, value in before.items():
+                            if path != str(f.bundle / 'Info.plist'):
+                                f.assertEqual(after[path], value)
+                    elif fault.startswith('rmdir'):
+                        f.assertTrue(f.bundle.is_dir())
+                        f.assertFalse(any(value[0] == 'file' for value in after.values()))
+                        if fault == 'rmdir-root':
+                            f.assertEqual(list(f.bundle.iterdir()), [])
+                    else:
+                        f.assertFalse(os.path.lexists(f.bundle))
+
+    def test_unsafe_preparation_preserves_earlier_error(self):
+        os.mkfifo(self.bundle / 'late-special')
+        self.assert_rejected(earlier=23)
+
+    def test_failed_ios_build_and_independent_android_failure(self):
+        self.exercise(build=43)
+        self.assertTrue((self.bundle / 'Info.plist').is_file())
+        self.exercise(android=41)
+        self.assertTrue((self.bundle / 'PrivacyInfo.xcprivacy').is_file())
+
+    def test_repeated_invocation_preserves_evidence(self):
+        self.exercise()
+        first = self.out
+        before = self.snapshot(first)
+        self.exercise(inspection=1, IOS_MODE='noop')
+        self.assertNotEqual(first, self.out)
+        self.assertFalse(os.path.lexists(self.bundle))
+        self.assertEqual(self.snapshot(first), before)
 
 
 if __name__ == '__main__':

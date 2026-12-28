@@ -65,7 +65,7 @@ run() {
   code=$?
   if [ "$code" -eq 0 ]; then
     record "$label" PASS 0
-  elif [ "$label" = android-artifact-preparation ] && [ "$code" -eq 127 ]; then
+  elif { [ "$label" = android-artifact-preparation ] || [ "$label" = ios-artifact-preparation ]; } && [ "$code" -eq 127 ]; then
     record "$label" BLOCKED 127
   else
     record "$label" FAIL "$code"
@@ -337,9 +337,115 @@ PY
 else
   blocked android-artifacts
 fi
+# Exclusive, non-adversarial workspace required. Inventory the entire fixed
+# bundle before removing any entry; no links or unrestricted recursive cleanup.
+prepare_ios_artifacts() {
+  if ! command -v python3 >/dev/null 2>&1 || ! command -v git >/dev/null 2>&1; then
+    printf 'iOS preparation prerequisite unavailable.\n'
+    return 127
+  fi
+  python3 - "$root" "$out" ios-artifact-preparation <<'PY_PREPARE_IOS'
+import os, pathlib, stat, subprocess, sys
+root, out = map(pathlib.Path, sys.argv[1:3])
+name = 'build/ios/iphonesimulator/Runner.app'
+bundle = root / name
+print('Target:', name)
+def unavailable():
+    print('iOS preparation prerequisite unavailable.')
+    sys.exit(127)
+def git(*args):
+    try:
+        return subprocess.check_output(['git', '-C', str(root), *args],
+                                       stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.CalledProcessError):
+        unavailable()
+def overlap(a, b):
+    return a == b or a in b.parents or b in a.parents
+def require_ignored(path):
+    try:
+        result = subprocess.run(['git', '-C', str(root), 'check-ignore',
+                                 '--no-index', '-q', '--', str(path)],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        unavailable()
+    if result.returncode not in (0, 1):
+        unavailable()
+    if result.returncode:
+        raise ValueError('not ignored build output')
+tracked = [root / os.fsdecode(p) for p in git('ls-files', '-z').split(b'\0') if p]
+top = pathlib.Path(os.fsdecode(git('rev-parse', '--show-toplevel')).strip())
+git_dirs = [pathlib.Path(os.fsdecode(git('rev-parse', '--path-format=absolute', flag)).strip())
+            for flag in ('--git-dir', '--git-common-dir')]
+files, directories = [], []
+phase = 'unsafe-path rejection'
+try:
+    if root.resolve(strict=True) != root or top != root:
+        raise ValueError('repository root changed')
+    if (overlap(bundle, out) or any(overlap(bundle, p) for p in tracked)
+            or any(overlap(bundle, p.resolve()) for p in git_dirs)):
+        raise ValueError('tracked, Git metadata or evidence overlap')
+    present = False
+    for component in reversed((bundle, *bundle.parents)):
+        try:
+            mode = component.lstat().st_mode
+        except FileNotFoundError:
+            continue
+        if not stat.S_ISDIR(mode):
+            raise ValueError('symlink or non-directory component')
+        if component == bundle:
+            present = True
+    require_ignored(bundle)
+    pending = [bundle] if present else []
+    while pending:
+        directory = pending.pop()
+        directories.append(directory)
+        # scandir does not follow entries. Propagate enumeration and lstat
+        # failures; pathlib glob's silent traversal failures are not suitable.
+        phase = 'traversal failure'
+        with os.scandir(directory) as entries:
+            children = sorted(pathlib.Path(entry.path) for entry in entries)
+        for child in children:
+            phase = 'traversal failure'
+            mode = child.lstat().st_mode
+            phase = 'unsafe-path rejection'
+            if stat.S_ISDIR(mode):
+                pending.append(child)
+            elif stat.S_ISREG(mode):
+                files.append(child)
+            else:
+                raise ValueError('symlink or special bundle entry')
+            require_ignored(child)
+except (OSError, ValueError):
+    print('iOS preparation ' + phase + '; bundle untouched.')
+    sys.exit(1)
+try:
+    for path in files:
+        path.unlink()
+    for path in reversed(directories):
+        path.rmdir()
+except OSError:
+    print('iOS preparation removal failure; cleanup is not atomic:', name)
+    sys.exit(1)
+try:
+    bundle.lstat()
+except FileNotFoundError:
+    print(name, 'ABSENT')
+except OSError:
+    print('iOS preparation inability to verify absence:', name)
+    sys.exit(1)
+else:
+    print('iOS preparation inability to verify absence:', name)
+    sys.exit(1)
+PY_PREPARE_IOS
+}
 if [ "$(uname -s)" = Darwin ] && command -v xcodebuild >/dev/null 2>&1 && run xcode-version xcodebuild -version && run simulator-sdk xcrun --sdk iphonesimulator --show-sdk-version; then
-  if [ "$ready" -eq 0 ] && run ios-build flutter build ios --simulator --debug --no-codesign --no-pub; then
-    run ios-inspection python3 - "$root" <<'PY'
+  if [ "$ready" -eq 0 ]; then
+    run ios-artifact-preparation prepare_ios_artifacts
+    ios_code=$?
+    if [ "$ios_code" -ne 0 ]; then
+      record ios-artifacts BLOCKED "$ios_code"
+    elif run ios-build flutter build ios --simulator --debug --no-codesign --no-pub; then
+      run ios-inspection python3 - "$root" <<'PY'
 import hashlib, pathlib, plistlib, sys
 root = pathlib.Path(sys.argv[1])
 bundle = root / 'build/ios/iphonesimulator/Runner.app'
@@ -363,6 +469,9 @@ for p in privacy:
     print('DECLARATION', p.relative_to(bundle), plistlib.loads(p.read_bytes()))
 print('Declarations only; native behavior and signed-archive aggregate review NOT VERIFIED.')
 PY
+    else
+      blocked ios-artifacts
+    fi
   else
     blocked ios-artifacts
   fi
