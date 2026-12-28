@@ -1,6 +1,6 @@
 # D35 — catchable-signal finalization regression evidence
 
-Status: **local test implementation validated; PR review and merge pending**. This records the bounded [D35 plan](D35_PLAN.md); D35 completion awaits merged implementation and acceptance-evidence review. No release gate is closed.
+Status: **implementation merged; acceptance-evidence review pending**. This records the bounded [D35 plan](D35_PLAN.md); D35 completion still awaits acceptance-evidence review. No release gate is closed.
 
 ## Checkpoint and scope
 
@@ -42,6 +42,12 @@ The success control delegates to the unchanged D34 assertion helper: both actual
 Two initial fixture failures were stopped and reported rather than hidden. The first focused attempt produced 13 setup errors before any runner/signal execution because calling an unrelated class's `setUp` violated its zero-argument `super` requirement. Coordinator message `msg_a63148175a72` authorized direct fixture initialization and copying only the small invocation instrumentation into the new class. The next run executed 13 fixtures in 27.013 seconds: success control passed; 12 signal cases passed the preceding exit/row/call/snapshot checks but failed the added live-inventory oracle, which incorrectly followed four fixture symlinks as regular files. Coordinator message `msg_ac207c8123b1` authorized the narrow `lstat`/link-target-hash correction, retaining the exact identity-set assertion. These failed attempts are not acceptance passes; existing helpers/assertions and the runner were never weakened or changed.
 
 Self-review checked all 13 cases against the merged plan, direct PID targeting and ordering, signal/first-error precedence, finalizer-once markers, all later-work suppression, source-capture failure isolation, snapshot/live identity comparison, preserved artifact bytes, success-control regeneration and scope. Host Python 3.9.6 / Bash 3.2.57. Local platform builds were not run. Final pushed-head and PR merge-ref CI/review state are reported separately in the coordinator handback; this report does not invent CI or reviewer approval and does not authorize merge.
+
+## Post-merge status reconciliation — 2026-12-28
+
+Freshly fetched `origin/main` and clean local HEAD were `d728065f0fee422e98cb5cafecd5beaf005daecf`. Implementation [PR #63](https://github.com/rsy-dev/Scentory/pull/63) merged at 06:27:17 UTC with that merge commit; its final head was `3423a41941b56a570baf789e8eb2b5fe830e931a`. The [push run](https://github.com/rsy-dev/Scentory/actions/runs/52237992863) and [pull-request run](https://github.com/rsy-dev/Scentory/actions/runs/52238035710) both concluded SUCCESS for that head. These are the existing implementation CI results, not new local test runs or physical-device evidence.
+
+GitHub returned no reviews, comments or outstanding review requests for #63 at this inspection. The implementation evidence and self-review above remain recorded, but no separate acceptance-evidence approval was available in those inspected records. The roadmap therefore remains unchecked pending coordinator acceptance review; merge and green CI alone are not recorded as that approval. This follow-up changes only this report and D35's roadmap status, preserving the historical implementation checkpoint, test results, limitations and all owner/release gates. Separate Draft #29 remains open at `60a3b8a194782e967b450c714fb4e38069a81eeb` and untouched. No D36 work is started.
 
 ## Limitations and unchanged gates
 
