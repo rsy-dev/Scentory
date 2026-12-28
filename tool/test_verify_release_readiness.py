@@ -388,6 +388,271 @@ fi
         self.exercise_source_checks(version=61, tests=37)
 
 
+class RunnerSignalFinalization(RunnerFixture, unittest.TestCase):
+    """Thirteen bounded D35 runs; catchable signals target only the runner PID."""
+
+    def setUp(self):
+        RunnerFixture.setUp(self)
+        self.env.update(ANALYZE_CODE='0', TEST_CODE='0', VERSION_CODE='0')
+        self.calls = self.root / 'build/d35-calls'
+        self.env.update(CALLS=str(self.calls), RUNNER_PID=str(self.root / 'build/d35-pid'),
+                        SIGNAL='', SOURCE_CASE='unchanged')
+        injections = {
+            'dart': """
+if [ "$*" = "format --output=none --set-exit-if-changed lib test" ]; then
+  echo "D34 format exit $FORMAT_CODE"
+  exit "$FORMAT_CODE"
+fi
+""",
+            'flutter': """
+if [ "$*" = "--version" ]; then
+  echo "D34 flutter-version exit $VERSION_CODE"
+  exit "$VERSION_CODE"
+fi
+if [ "$*" = "analyze --no-pub" ]; then
+  echo "D34 analyze exit $ANALYZE_CODE"
+  exit "$ANALYZE_CODE"
+fi
+if [ "$*" = "test --no-pub" ]; then
+  echo "D34 tests exit $TEST_CODE"
+  exit "$TEST_CODE"
+fi
+""",
+        }
+        for name in ('flutter', 'dart', 'java', 'uname', 'xcodebuild', 'xcrun',
+                     'python3', 'gradlew'):
+            path = (self.root / 'android/gradlew' if name == 'gradlew'
+                    else self.bin / name)
+            if path.is_symlink():
+                original = 'exec "' + str(path.resolve()) + '" "$@"\n'
+                path.unlink()
+            else:
+                original = path.read_text().split('\n', 1)[1]
+            marker = 'printf \'%s\\n\' "' + name + ' $*" >> "$CALLS"\n'
+            if name == 'python3':
+                marker = 'if [ "$1" = - ]; then ' + marker + 'fi\n'
+            elif name != 'uname':
+                marker += 'echo "D34 command: ' + name + ' $*"\n'
+            self.executable(path, marker + injections.get(name, '') + original)
+
+        flutter = self.bin / 'flutter'
+        original = flutter.read_text().split('\n', 1)[1]
+        self.executable(flutter, '''
+if [ "$*" = "analyze --no-pub" ] && [ -n "$SIGNAL" ]; then
+  runner_pid=$PPID
+  stub_pid=$$
+  printf '%s\\n' "flutter $*" >> "$CALLS"
+  python3 -c '
+import os, sys
+from pathlib import Path
+runner, stub = map(int, sys.argv[1:])
+assert runner == int(Path(os.environ["RUNNER_PID"]).read_text())
+assert os.getppid() == stub and runner != stub
+assert os.getsid(runner) == runner == os.getsid(0)
+case = os.environ["SOURCE_CASE"]
+if case == "changed":
+    Path("source.txt").write_text("D35 changed fixture source\\n")
+elif case == "capture-failure":
+    Path("evidence/fail-capture").write_text("D35 final capture only\\n")
+else:
+    assert case == "unchanged"
+print("D35 runner/stub relationship verified; mutation complete")
+' "$runner_pid" "$stub_pid" || exit $?
+  builtin kill -s "$SIGNAL" "$runner_pid" || exit $?
+  echo "D35 delivered $SIGNAL directly to runner; analysis stub exits 0"
+  exit 0
+fi
+''' + original)
+        for relative in ('build/unrelated-sentinel',
+                         'build/ios/iphonesimulator/sibling/sentinel',
+                         BUNDLE + '/nested/old-sentinel'):
+            path = self.root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b'D35 unrelated fictional bytes\n')
+        self.protected = {
+            str(p.relative_to(self.root)): p.read_bytes()
+            for p in (self.root / 'build').rglob('*') if p.is_file()
+        }
+
+    def run_fixture(self, mutation='pass', output=None, **env):
+        import signal
+
+        self.env.update(MUTATION=mutation, **env)
+        # exec retains the recorded PID. A new session confines emergency cleanup
+        # to this invocation, never the test process, IDE or another worker.
+        command = ['/bin/bash', '-c',
+                   'printf "%s\\n" "$$" > "$RUNNER_PID"; exec /bin/bash "$@"',
+                   'd35-runner', str(self.root / 'tool' / RUNNER.name),
+                   str(output if output is not None else self.out)]
+        with subprocess.Popen(command, cwd=self.root, env=self.env,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              text=True, start_new_session=True) as process:
+            try:
+                stdout, stderr = process.communicate(timeout=30)
+            finally:
+                if process.poll() is None:
+                    # Only timeout/error cleanup uses SIGKILL on the owned group;
+                    # all tested HUP/INT/TERM deliveries use the shell PID above.
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.communicate(timeout=5)
+        self.assertEqual(int(Path(self.env['RUNNER_PID']).read_text()), process.pid)
+        result = subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+        return result, (self.out / 'results.tsv').read_text()
+
+    def exercise_signal(self, signal_name, source_case='unchanged', format_code=0):
+        head = self.git('rev-parse', 'HEAD').stdout.decode().strip()
+        result, rows = self.run_fixture(SIGNAL=signal_name, SOURCE_CASE=source_case,
+                                        FORMAT_CODE=str(format_code))
+        signal_code = {'HUP': 129, 'INT': 130, 'TERM': 143}[signal_name]
+        status, stability_code = {'unchanged': ('PASS', 0), 'changed': ('FAIL', 1),
+                                  'capture-failure': ('BLOCKED', 1)}[source_case]
+        self.assertEqual(result.returncode, format_code or signal_code,
+                         result.stdout + result.stderr)
+        commands = [
+            ('flutter-version', 'flutter --version'),
+            ('dart-version', 'dart --version'),
+            ('host', 'uname -sm'),
+            ('java-version', 'java -version'),
+            ('dependencies', 'flutter pub get --enforce-lockfile'),
+            ('generation', 'dart run build_runner build'),
+            ('format', 'dart format --output=none --set-exit-if-changed lib test'),
+            ('analyze', 'flutter analyze --no-pub'),
+        ]
+        expected_rows = ['check\tstatus\texit_code', 'source-inventory\tPASS\t0']
+        for label, command in commands:
+            self.assertEqual((self.out / (label + '.command')).read_text(),
+                             command + ' \n')
+            if label == 'analyze':
+                diagnostic = ('D35 runner/stub relationship verified; mutation complete\n'
+                              f'D35 delivered {signal_name} directly to runner; analysis stub exits 0\n')
+            elif label == 'host':
+                diagnostic = 'Darwin\n'
+            else:
+                diagnostic = f'D34 command: {command}\n'
+                if label in ('flutter-version', 'format'):
+                    code = format_code if label == 'format' else 0
+                    diagnostic += f'D34 {label} exit {code}\n'
+            self.assertEqual((self.out / (label + '.log')).read_text(), diagnostic)
+            if label != 'analyze':
+                code = format_code if label == 'format' else 0
+                expected_rows.append(f'{label}\t{"FAIL" if code else "PASS"}\t{code}')
+        final_row = f'source-stability\t{status}\t{stability_code}'
+        expected_rows.append(final_row)
+        self.assertEqual(rows.splitlines(), expected_rows)
+        self.assertEqual(result.stdout.splitlines(), expected_rows[1:] + [
+            f'Evidence: {self.out}', f'Exit: {format_code or signal_code}'])
+        self.assertEqual(result.stderr, '')
+        self.assertEqual({p.stem for p in self.out.glob('*.command')},
+                         {label for label, _ in commands})
+        expected_logs = {label for label, _ in commands} | {
+            'source-initial', 'source-final', 'candidate-error'}
+        if source_case != 'capture-failure':
+            expected_logs.add('source-stability')
+        self.assertEqual({p.stem for p in self.out.glob('*.log')}, expected_logs)
+        expected_calls = [
+            f'python3 - {self.root} {self.out}',
+            f'python3 - {self.root} {self.out} {self.out}/source-initial.json',
+            *[command for _, command in commands],
+            f'python3 - {self.root} {self.out} {self.out}/source-final.json',
+        ]
+        if source_case != 'capture-failure':
+            expected_calls.append(
+                f'python3 - {self.out}/source-initial.json {self.out}/source-final.json')
+        self.assertEqual(self.calls.read_text().splitlines(), expected_calls)
+        initial = json.loads((self.out / 'source-initial.json').read_text())
+        self.assertEqual(initial['head'], head)
+        self.assertEqual(self.git('rev-parse', 'HEAD').stdout.decode().strip(), head)
+        before = {row[0]: row[1:] for row in initial['entries']}
+        source_key = b'source.txt'.hex()
+        self.assertEqual(before[source_key][-1], hashlib.sha256(b'fixture source\n').hexdigest())
+        self.assertEqual((self.out / 'source-initial.log').read_text(), '')
+        self.assertEqual((self.out / 'candidate-error.log').read_text(), '')
+        if source_case == 'capture-failure':
+            self.assertEqual((self.out / 'fail-capture').read_text(), 'D35 final capture only\n')
+            self.assertFalse((self.out / 'source-final.json').exists())
+            self.assertFalse((self.out / 'source-stability.log').exists())
+            self.assertEqual((self.out / 'source-final.log').read_text(),
+                             'Source identity capture failed; details withheld to avoid source disclosure.\n')
+        else:
+            final = json.loads((self.out / 'source-final.json').read_text())
+            self.assertEqual(final['head'], head)
+            after = {row[0]: row[1:] for row in final['entries']}
+            changed = {key for key in before.keys() | after.keys()
+                       if before.get(key) != after.get(key)}
+            self.assertEqual(changed, {source_key} if source_case == 'changed' else set())
+            if source_case == 'changed':
+                self.assertEqual(after[source_key][-1],
+                                 hashlib.sha256(b'D35 changed fixture source\n').hexdigest())
+            else:
+                self.assertEqual((self.out / 'source-initial.json').read_bytes(),
+                                 (self.out / 'source-final.json').read_bytes())
+            self.assertEqual((self.out / 'source-final.log').read_text(), '')
+            self.assertEqual((self.out / 'source-stability.log').read_text(),
+                             'HEAD changed: False\nSource identities changed: '
+                             + ('1' if source_case == 'changed' else '0') + '\n')
+        # Compare the live tracked/nonignored inventory too, including when the
+        # injected Git failure makes the runner's final snapshot unavailable.
+        names = self.git('ls-files', '-co', '--exclude-standard', '-z').stdout.split(b'\0')
+        live = {}
+        for name in set(names) - {b''}:
+            path = self.root / os.fsdecode(name)
+            if self.out in path.parents:
+                continue
+            mode = path.lstat().st_mode
+            contents = (os.fsencode(os.readlink(path)) if stat.S_ISLNK(mode)
+                        else path.read_bytes())
+            live[name.hex()] = [stat.S_IMODE(mode),
+                                'link' if stat.S_ISLNK(mode) else 'file',
+                                hashlib.sha256(contents).hexdigest()]
+        self.assertEqual({key for key in before.keys() | live.keys()
+                          if before.get(key) != live.get(key)},
+                         {source_key} if source_case == 'changed' else set())
+        for relative, data in self.protected.items():
+            self.assertEqual((self.root / relative).read_bytes(), data, relative)
+        for summary in (rows, result.stdout, (self.out / 'source-final.log').read_text()):
+            self.assertNotIn('fixture source', summary)
+            self.assertNotIn('source.txt', summary)
+
+    def test_hup_unchanged(self):
+        self.exercise_signal('HUP')
+
+    def test_int_unchanged(self):
+        self.exercise_signal('INT')
+
+    def test_term_unchanged(self):
+        self.exercise_signal('TERM')
+
+    def test_hup_after_format_failure(self):
+        self.exercise_signal('HUP', format_code=23)
+
+    def test_int_after_format_failure(self):
+        self.exercise_signal('INT', format_code=23)
+
+    def test_term_after_format_failure(self):
+        self.exercise_signal('TERM', format_code=23)
+
+    def test_hup_changed(self):
+        self.exercise_signal('HUP', source_case='changed')
+
+    def test_int_changed(self):
+        self.exercise_signal('INT', source_case='changed')
+
+    def test_term_changed(self):
+        self.exercise_signal('TERM', source_case='changed')
+
+    def test_hup_capture_failure(self):
+        self.exercise_signal('HUP', source_case='capture-failure')
+
+    def test_int_capture_failure(self):
+        self.exercise_signal('INT', source_case='capture-failure')
+
+    def test_term_capture_failure(self):
+        self.exercise_signal('TERM', source_case='capture-failure')
+
+    def test_success_control(self):
+        SourceCheckContinuation.exercise_source_checks(self)
+
+
 class SourceStability(RunnerFixture, unittest.TestCase):
     def test_clean_unchanged(self):
         self.assertEqual(self.git('status', '--porcelain').stdout, b'')
