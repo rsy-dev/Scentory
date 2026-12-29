@@ -1,6 +1,6 @@
 # D38 — collection deletion preservation regression evidence
 
-Status: implementation and local validation complete; final-head CI and coordinator acceptance-evidence review pending. D38 remains unchecked until those gates pass. No runtime behavior changed and no merge is authorized by this report.
+Status: D38 regression coverage complete after coordinator acceptance-evidence review on 2026-12-30 KST. The reviewed implementation head passed both CI workflows; this documentation follow-up must also pass exact-head CI before merge. No runtime behavior changed and no merge is authorized by this report.
 
 ## Scope and checkpoint
 
@@ -18,7 +18,7 @@ Two test declarations produce three executed cases: one disk test and one parame
 | 2: deletion and disk reopen | `populated collection deletion preserves exact rows and loads across disk reopen` calls real `deleteCollection`, permits only the selected collection row removal and its two recipe memberships becoming null, compares the complete snapshot, and loads all four recipes. It closes/reopens the temporary SQLite file, repeats both checks, and closes/removes only its temporary resources in cleanup. No normalization, replacement save or reconstruction occurs after deletion. |
 | 3: bilingual cancel/back | `collection cancel/back preserve state; confirmed deletion updates filters: ko` and `: en` mount the real app with isolated memory SQLite and a distinct nonempty session draft. Both select the populated collection, assert its exact two recipe cards, and invoke its row-scoped delete action in the real expanded management UI. Each independently exercises Cancel and system back, asserting the localized preservation promise, identical full database snapshot, exact draft map/object identity, selected chip and card membership. |
 | 4: confirmed deletion and filters | Both locale cases confirm the same scoped action, compare the exact database delta and draft, verify the deleted chip/row disappears and All is selected, and reveal all four cards. Unfiled contains exactly the two moved recipes and original unfiled recipe; the surviving collection contains only its member. Finders target recipe InkWells, not management text. Widget/provider disposal precedes database close. |
-| 5: evidence and review | Local commands below pass; full diff self-review confirms the three-file allowlist and plan assertions. Final-head CI and coordinator evidence review remain explicit acceptance gates. |
+| 5: evidence and review | Local commands below pass; full diff self-review confirms the three-file allowlist and plan assertions. The reviewed implementation head passed both CI workflows and coordinator evidence review, as recorded below; exact-head CI remains required for the documentation follow-up. |
 
 ## Validation
 
@@ -39,3 +39,9 @@ The first targeted compile/analyzer attempt found a missing test import for `ble
 Snapshots establish persisted row-state equality, not an audit of every internal SQLite operation. Only the file-backed case establishes close/reopen evidence; widget cases establish in-process UI behavior. These are synthetic test inputs, not real ingredient values, user history or safety limits. This is not physical-device persistence, native accessibility, backup acceptance or release approval. Concurrent deletion/save races, failure injection/recovery, migration and import/export remain outside scope.
 
 Main stays **free/ad-free/payment-free for all ages including children**, with unlimited local storage and no server/login/AI API. The pure Dart deterministic engine, 54-note runtime catalog and separate fictional fixtures remain unchanged. Draft #29 stays untouched/unmerged, real banners remain blocked and Pro deferred. Item #6, D12–14/D16, RG-O1–O5, RG-M1–M6 and RG-F1/F2 retain unresolved owner assignment, rights/brand, policy/consent, markets/age/Kids, privacy URLs/ATT, physical devices/backup/native accessibility, accounts/signing, final artifacts and store gates. No validated scent, manufacturing/safety efficacy, rights clearance, compliance, release or revenue claim is made.
+
+## Coordinator acceptance-evidence review — 2026-12-30 KST
+
+The coordinator accepted [PR #72](https://github.com/rsy-dev/Scentory/pull/72) at exact head `5cb5c177393cd65ccec14339fa3216a09536e7f6` after inspecting the full three-file diff against [D38_PLAN.md](D38_PLAN.md). The review confirmed the allowlist, exact four-recipe row preservation, disk reopen, bilingual Cancel/back, unchanged draft identity, and All/Unfiled/surviving-collection coverage. It accepted the recorded 13 targeted / 94 full Flutter cases and clean analysis/format evidence.
+
+Both exact-head workflows succeeded: [push run 52623952923](https://github.com/rsy-dev/Scentory/actions/runs/52623952923) and [pull-request run 52623985132](https://github.com/rsy-dev/Scentory/actions/runs/52623985132). GitHub reported MERGEABLE with no review requests or reviews. This is coordinator evidence review, not a GitHub review or independent third-party approval. D38 is checked complete; this acceptance-record follow-up remains subject to its own exact-head CI before merge. All limits and unresolved gates above remain unchanged, and no merge or release is performed by this record.
