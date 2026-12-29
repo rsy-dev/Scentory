@@ -1,6 +1,6 @@
 # D35 — catchable-signal finalization regression evidence
 
-Status: **implementation merged; acceptance-evidence review pending**. This records the bounded [D35 plan](D35_PLAN.md); D35 completion still awaits acceptance-evidence review. No release gate is closed.
+Status: **completed; coordinator acceptance-evidence review recorded on 2026-12-29 KST**. This records completion of the bounded [D35 plan](D35_PLAN.md) after implementation merge and coordinator evidence review. No release gate is closed.
 
 ## Checkpoint and scope
 
@@ -48,6 +48,14 @@ Self-review checked all 13 cases against the merged plan, direct PID targeting a
 Freshly fetched `origin/main` and clean local HEAD were `d728065f0fee422e98cb5cafecd5beaf005daecf`. Implementation [PR #63](https://github.com/rsy-dev/Scentory/pull/63) merged at 06:27:17 UTC with that merge commit; its final head was `3423a41941b56a570baf789e8eb2b5fe830e931a`. The [push run](https://github.com/rsy-dev/Scentory/actions/runs/52237992863) and [pull-request run](https://github.com/rsy-dev/Scentory/actions/runs/52238035710) both concluded SUCCESS for that head. These are the existing implementation CI results, not new local test runs or physical-device evidence.
 
 GitHub returned no reviews, comments or outstanding review requests for #63 at this inspection. The implementation evidence and self-review above remain recorded, but no separate acceptance-evidence approval was available in those inspected records. The roadmap therefore remains unchecked pending coordinator acceptance review; merge and green CI alone are not recorded as that approval. This follow-up changes only this report and D35's roadmap status, preserving the historical implementation checkpoint, test results, limitations and all owner/release gates. Separate Draft #29 remains open at `60a3b8a194782e967b450c714fb4e38069a81eeb` and untouched. No D36 work is started.
+
+## Coordinator acceptance-evidence review — 2026-12-29 KST
+
+The coordinator explicitly confirmed review of the merged [PR #63 diff](https://github.com/rsy-dev/Scentory/pull/63/files), D35 plan, this report and the roadmap, including all 13 required fixture cases and the reported scope constraints. The evidence basis is the four HUP/INT/TERM groups (unchanged source, earlier format failure, changed source and unavailable final capture), the uninterrupted success control, preservation of the 98 original methods/assertions/helpers and the unchanged runner. The coordinator also verified both final-head CI checks SUCCESS: [push run 52237992863](https://github.com/rsy-dev/Scentory/actions/runs/52237992863) and [pull-request run 52238035710](https://github.com/rsy-dev/Scentory/actions/runs/52238035710), for implementation head `3423a41941b56a570baf789e8eb2b5fe830e931a`; PR #63 is merged.
+
+This acceptance was communicated in coordinator task `task_51304a151841`, dispatch `ctx_80410eae82c7`, on 2026-12-29 KST. It is coordinator evidence review, not a GitHub review or third-party approval; GitHub has no review for #63. D35 is now accepted/completed on that basis, superseding only the pending-review status recorded in the historical 2026-12-28 section above. The implementation results are existing evidence, not tests rerun by this documentation follow-up.
+
+The follow-up starts from `origin/main` at `3e02b7a9dd07fc5fc5a7dd07b29d0c9a2e496e83` (merged [status PR #64](https://github.com/rsy-dev/Scentory/pull/64)) and changes only this report and D35's roadmap entry. Historical checkpoints, test results and all limitations/release blockers remain intact. D35 completion does not approve a device, candidate, store release, real ads or revenue; separate Draft #29 remains untouched, and no D36 planning or implementation is included.
 
 ## Limitations and unchanged gates
 
