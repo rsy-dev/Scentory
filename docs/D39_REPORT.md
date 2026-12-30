@@ -1,6 +1,6 @@
 # D39: Later-part recipe save rollback evidence
 
-Status: **implemented; local verification passed; exact-head CI and coordinator acceptance-evidence review pending**. D39 remains unchecked. This report covers only the two SQLite exception/transaction regression cases required by the [merged plan](D39_PLAN.md).
+Status: **implemented; local verification passed; coordinator acceptance-evidence review pending**. D39 remains unchecked. Final-head CI and review evidence are tracked in [implementation PR #75](https://github.com/rsy-dev/Scentory/pull/75); completion still requires passing exact-head CI and coordinator acceptance. This report covers only the two SQLite exception/transaction regression cases required by the [merged plan](D39_PLAN.md).
 
 ## Baseline and preflight
 
@@ -42,7 +42,7 @@ Local environment: Flutter **3.47.9**, Dart **3.13.7**, macOS; inspected 2026-12
 
 Preflight command diagnostics are not hidden as successful validation: `printenv ORCA_CLI_COMMAND ORCA_DEV_REPO_ROOT` returned 1 because neither override was set (the selected CLI was `orca`); a search containing unmatched `test/recipe_save*` returned 1 before file creation and was replaced with explicit existing paths. An unscoped Orca task-list request returned `run_required`; explicit read-only run-scoped assignment inspection succeeded. These were discovery diagnostics, not production/test failures.
 
-Complete-diff review is limited to new `test/recipe_save_rollback_test.dart`, this report and D39's entry in `docs/ROADMAP.md`. Every existing test/helper/assertion, runtime/app/schema, CI/tooling, dependency, catalog and tracked generated file is preserved. No local full-suite or platform build was requested; unchanged CI supplies integration coverage. Exact final-head CI, review and mergeability evidence will be handed to the coordinator with the PR; coordinator acceptance is not claimed here.
+Complete-diff self-review passed for exactly new `test/recipe_save_rollback_test.dart`, this report and D39's entry in `docs/ROADMAP.md`; 67 local Markdown paths/fragments resolved, and staged/unstaged whitespace checks passed. Every existing test/helper/assertion, runtime/app/schema, CI/tooling, dependency, catalog and tracked generated file is preserved. No local full-suite or platform build was requested; unchanged CI supplies integration coverage. Exact final-head CI, review and mergeability evidence will be handed to the coordinator with the PR; coordinator acceptance is not claimed here.
 
 ## Limits and preserved gates
 
