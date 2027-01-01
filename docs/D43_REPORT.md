@@ -1,6 +1,6 @@
 # D43: Recipe update deletion rollback regression
 
-Status: **implemented; local validation passed; coordinator acceptance pending**. D43 remains unchecked. The PR must receive full-diff review and green exact-head CI before coordinator acceptance; it is left unmerged.
+Status: **implemented and coordinator-accepted; merge pending**. D43 is checked after accepted plan review, coordinator full-diff review with no issues, and both green exact-head CI checks at `60b20ac556ca25458dda2a207f4b757dc54fd15a`. PR #83 remains open and unmerged; this docs-only acceptance follow-up must also pass CI at its new head before merge.
 
 ## Baseline and scope
 
@@ -38,10 +38,10 @@ Executed on 2027-01-01 KST with Flutter **3.47.9**, framework `c197ca5199`, Dart
 | `flutter test test/recipe_update_rollback_test.dart --reporter expanded` | Exit 0; the single named D43 case passed. Run separately to capture its declaration/case clearly after interleaved focused-suite output. |
 | `git diff --check` / `git diff --cached --check` | Exit 0; no whitespace errors. |
 
-Full-suite integration coverage is delegated to the unchanged PR CI workflow. Exact final head, check URLs/results and review status are recorded in the PR handoff rather than claiming pending CI passed here.
+The unchanged full-suite CI workflow passed at coordinator-reviewed head `60b20ac556ca25458dda2a207f4b757dc54fd15a`: [push verify](https://github.com/rsy-dev/Scentory/actions/runs/53073372123/job/164345826479) and [pull-request verify](https://github.com/rsy-dev/Scentory/actions/runs/53073394760/job/164345900657). Coordinator full-diff review found no issues and accepted the planned delete-abort rollback/reopen/retry coverage and three-file scope. This acceptance follow-up changes only this report and D43’s roadmap entry; its new exact-head CI results are recorded in the PR handoff. Merge remains pending.
 
 ## Limits and remaining gates
 
 This synthetic SQLite statement-abort regression covers ordinary close/reopen and retry only. It does not establish crash/power-loss/full-disk durability, concurrency behavior, physical-device acceptance, validated scent prediction, safety, manufacturing, efficacy or release approval. No real ingredient data or invented provenance is introduced; the local-first app and deterministic pure Dart engine are unchanged.
 
-Coordinator full-diff/acceptance review remains required. Item #6 and D12–14/D16 plus RG-O1–O5, RG-M1–M6 and RG-F1/F2 remain unresolved. Main stays free/ad-free/payment-free for all ages; Draft #29 remains untouched, real banners blocked and Pro deferred.
+D43 coordinator full-diff review and acceptance are complete; PR merge remains pending. Item #6 and D12–14/D16 plus RG-O1–O5, RG-M1–M6 and RG-F1/F2 remain unresolved. Main stays free/ad-free/payment-free for all ages; Draft #29 remains untouched, real banners blocked and Pro deferred.
