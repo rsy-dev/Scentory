@@ -131,6 +131,6 @@ D1–14는 초기 목표이며 출시 일정이 아닙니다. D15부터 한 단�
 
 출시 조건: 오프라인 핵심 흐름 동작, 데이터 사용권 확인, 추정 한계 표시, 이름/상표 확인. 결제 준비 지연 시 무료 MVP 우선 검토.
 
-- [ ] D43: Recipe update interrupted during part replacement — plan only
-  - [Bounded plan and exact acceptance criteria](D43_PLAN.md). One disk-backed case will reject deletion of an existing part inside the real recipe update transaction, verify exact four-table and loaded-state restoration immediately and across reopen before retry, then verify the intended update and persistence. This planning stage contains no runtime/test implementation or execution evidence.
+- [ ] D43: Recipe update interrupted during part replacement — implementation awaiting acceptance
+  - [Accepted plan](D43_PLAN.md) and [implementation evidence](D43_REPORT.md). One disk-backed case verifies exact four-table and loaded-state rollback when old-part deletion aborts inside the public update transaction, including reopen before retry and exact replacement persistence afterward. Local formatting, analysis and 11 focused cases pass; full-diff review, exact-head CI and coordinator acceptance remain required.
   - Item #6 remains In progress for bounded continuation only; owner/release evidence, D12–14/D16 and release-register gates remain unresolved. Main stays free/ad-free/payment-free for all ages including children; Draft #29 remains untouched, real banners blocked and Pro deferred. Synthetic SQLite evidence cannot establish crash durability, safety, manufacturing, efficacy, validated scent prediction, device acceptance or release approval.
