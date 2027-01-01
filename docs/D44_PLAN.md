@@ -4,7 +4,7 @@ Status: **plan only; implementation and new test evidence NOT RUN**. One paramet
 
 ## Evidence and prerequisites
 
-Inspected on 2027-01-01 KST at clean HEAD and fetched `origin/main` `dd9585437b54d373db3adce7e07e343c3e68c314`, the merge of [D43 PR #83](https://github.com/rsy-dev/Scentory/pull/83), whose final head was `21a481f31bdfcc67de3e8cf129d49863d1525815`. The [D43 report](D43_REPORT.md) records coordinator acceptance; its historical merge-pending wording and all earlier roadmap entries are preserved by this two-file scope. The roadmap ends at D43, with no D44 plan or acceptance criteria on main.
+Inspected on 2027-01-01 KST at clean HEAD and fetched `origin/main` `dd9585437b54d373db3adce7e07e343c3e68c314`, the merge of [D43 PR #83](https://github.com/rsy-dev/Scentory/pull/83), whose final head was `21a481f31bdfcc67de3e8cf129d49863d1525815`. The [D43 report](D43_REPORT.md) records coordinator acceptance; its historical merge-pending wording remains in that report, which is outside this two-file scope. Coordinator review of PR #84 explicitly authorizes correcting D43’s roadmap status to accepted and merged, with the final head, merge commit and successful CI links; all other pre-D44 roadmap text remains unchanged. The roadmap ends at D43, with no D44 plan or acceptance criteria on main.
 
 [Product scope](PRODUCT.md) includes local recipe deletion. [RecipeScreen](../lib/presentation/recipes_screen.dart) asks for confirmation, calls the real `AppDatabase.deleteRecipe`, navigates to the library only on success, and catches failures with a localized storage-error snackbar. [Database code](../lib/data/database.dart) cascades recipe deletion to its parts. [D40](D40_PLAN.md) and its [regression test](../test/recipe_delete_rollback_test.dart) already cover failed cascade rollback and disk reopen before retry at the repository layer; D44 must not duplicate that storage experiment. [Recipe widget coverage](../test/recipe_widget_test.dart) and [range coverage](../test/stored_recipe_range_test.dart) cover successful/cancelled deletion. [Bottle-color coverage](../test/bottle_color_widget_test.dart) covers save failure and retry, while [release QA](../test/release_qa_test.dart) covers list-loading errors. Targeted searches found no widget case for a confirmed recipe deletion that fails, stays on detail, shows the localized error and then succeeds through a fresh confirmation.
 
@@ -14,7 +14,7 @@ The supplied continuation instruction keeps Item #6 **In progress** for bounded 
 
 ## Allowed files
 
-This planning PR may add only `docs/D44_PLAN.md` and append one unchecked D44 entry to `docs/ROADMAP.md`. Preserve all earlier roadmap text and reports verbatim. No test or execution report is created now.
+This planning PR may change only `docs/D44_PLAN.md` and `docs/ROADMAP.md`: add the D44 plan, append one unchecked D44 entry, and narrowly reconcile the checked D43 entry’s stale merge status with merged PR #83 and its final-head CI evidence. Preserve D43’s implementation/acceptance evidence and release-gate paragraph, every earlier roadmap entry, and all reports verbatim. No test or execution report is created now.
 
 After plan acceptance and a separate implementation dispatch, allow only new `test/recipe_delete_failure_widget_test.dart`, new `docs/D44_REPORT.md`, and D44's roadmap entry. Keep helpers local to the new test. Preserve runtime/schema, existing tests/assertions/helpers, fixtures, dependencies, generated tracked files and CI.
 
@@ -28,7 +28,7 @@ After plan acceptance and a separate implementation dispatch, allow only new `te
 
 ## Validation and handoff
 
-For this documentation-only PR, verify the exact two-file allowlist, all relative links, coherent criteria and exclusions, byte-for-byte preservation of the earlier roadmap, and whitespace. Inspect the complete staged diff including the new plan:
+For this documentation-only PR, verify the exact two-file allowlist, all relative links, coherent criteria and exclusions, byte-for-byte preservation of the roadmap before D43 and D43’s release-gate paragraph, and whitespace. Verify that the only pre-D44 change is the authorized D43 merge-status reconciliation, backed by PR #83’s merge metadata and successful final-head CI; D44 remains unchecked and its implementation criteria unchanged. Inspect the complete staged diff including the new plan:
 
 ```sh
 git diff --check
