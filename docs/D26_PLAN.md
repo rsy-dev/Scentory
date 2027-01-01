@@ -2,6 +2,8 @@
 
 Status: **planning deliverable only; execution NOT RUN; ads, billing and release NOT APPROVED**. Owner direction to continue planning, development, monetization and release authorizes defining this bounded next step after D25. It does not close D16 or approve live traffic. This plan supplements [monetization history](MONETIZATION.md) and [release gates](RELEASE_GATE_REGISTER.md); it does not change main's free, ad-free behavior.
 
+Execution update: the later authorized stacked candidate and bounded code/test evidence are recorded in [D26 execution report](D26_REPORT.md). The planning baseline below remains historical; its NOT RUN labels describe plan creation, not the subsequent execution. Release and owner gates remain open.
+
 ## Baseline and why this step
 
 Inspected 2026-12-14 KST: fetched `origin/main` and clean starting HEAD were `b35507a57e1a99453389fcf26672a1140eafd32b`, including D25 PR #42 and notice fix PR #43. The historical D25 fictional-label finding is therefore already addressed; do not implement it again. Main has no ad/billing SDK. Its [Flutter push run](https://github.com/rsy-dev/Scentory/actions/runs/48906726656) passed; the workflow checks tooling, generation, Dart formatting, analysis, tests and Android debug build, not native consent behavior or signed-store acceptance.
